@@ -1667,7 +1667,7 @@ function openStrategyModal(existing = null) {
       <div><label class="block font-semibold text-slate-700 mb-1">Strategy Name *</label><input name="name" required value="${escapeHtml(st.name)}" placeholder="e.g. 2027 Appraisal Plan" class="w-full border border-slate-300 rounded-lg px-3 py-2" /></div>
       <div class="grid grid-cols-2 gap-3">
         <div><label class="block font-semibold text-slate-700 mb-1">Effective From Month *</label><input name="effectiveFrom" type="month" required value="${escapeHtml(st.effectiveFrom)}" class="w-full border border-slate-300 rounded-lg px-3 py-2" /></div>
-        <div><label class="block font-semibold text-slate-700 mb-1">Monthly Income (₹) *</label><input name="monthlyIncome" type="number" required min="1000" step="1000" value="${st.monthlyIncome}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Monthly Income (₹) *</label><input name="monthlyIncome" type="number" required min="1000" step="any" value="${st.monthlyIncome}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
       </div>
       <div class="grid grid-cols-3 gap-2">
         <div><label class="block font-semibold text-rose-600 mb-1">Expense %</label><input name="expensePct" type="number" required min="0" max="100" value="${st.expensePct}" class="w-full border border-slate-300 rounded-lg px-2 py-2 tabular-nums" /></div>
@@ -1924,7 +1924,7 @@ function openContributionModal() {
         </div>
         <div class="mt-3">
           <label class="block font-semibold text-slate-700 mb-1">Amount Added This Month (₹) *</label>
-          <input name="amount" id="contribAmount" type="number" min="1" step="0.01" value="5000" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" />
+          <input name="amount" id="contribAmount" type="number" min="1" step="any" value="5000" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" />
         </div>
         <label class="mt-2.5 flex items-center gap-2 text-slate-700 font-medium cursor-pointer">
           <input name="updateBalance" id="contribUpdateBalance" type="checkbox" checked class="w-4 h-4 accent-emerald-600 rounded" />
@@ -1936,11 +1936,11 @@ function openContributionModal() {
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Demat Deposit / SIP (₹) *</label>
-            <input name="dematDeposit" id="contribDematDeposit" type="number" min="0" step="0.01" value="5000" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white tabular-nums" />
+            <input name="dematDeposit" id="contribDematDeposit" type="number" min="0" step="any" value="5000" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white tabular-nums" />
           </div>
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Actual Shares Bought (₹) *</label>
-            <input name="sharesBought" id="contribSharesBought" type="number" min="0" step="0.01" value="4700" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white tabular-nums" />
+            <input name="sharesBought" id="contribSharesBought" type="number" min="0" step="any" value="4700" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white tabular-nums" />
           </div>
         </div>
         <div id="contribUninvestedHint" class="text-[11px] font-semibold text-indigo-700">Uninvested Demat Cash: ₹300</div>
@@ -2091,7 +2091,7 @@ function openMonthlyManualModal(defaultYm = new Date().toISOString().slice(0, 7)
       <div><label class="block font-semibold text-slate-700 mb-1">Month *</label><input name="ym" id="manualYmInput" type="month" required value="${defaultYm}" class="w-full border border-slate-300 rounded-lg px-3 py-2" /></div>
       <div class="grid grid-cols-2 gap-2.5">
         ${YEARLY_KEYS.map(k => `
-          <div><label class="block font-semibold text-slate-700 mb-1">${k.label} (₹)</label><input name="${k.key}" type="number" min="0" step="500" value="${existing[k.key] || 0}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 tabular-nums" /></div>
+          <div><label class="block font-semibold text-slate-700 mb-1">${k.label} (₹)</label><input name="${k.key}" type="number" min="0" step="any" value="${existing[k.key] || 0}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 tabular-nums" /></div>
         `).join('')}
       </div>
       <div class="flex justify-end gap-2 pt-3">
@@ -2290,7 +2290,7 @@ function renderAlignment() {
           <tr class="hover:bg-slate-50/80 transition-colors">
             <td class="py-2.5 pr-2"><div class="font-bold text-slate-900">${escapeHtml(r.symbol)}</div><div class="text-[10px] text-slate-500">LTP ${fmtINR(r.currentPrice, true)} · ${r.qty} qty</div></td>
             <td class="py-2.5 px-2 text-right tabular-nums text-slate-700 font-medium">${r.currentWeight.toFixed(1)}%</td>
-            <td class="py-2.5 px-2 text-center"><input type="number" step="0.5" min="0" max="100" value="${r.targetWeight}" data-target-stock="${r.id}" class="w-16 text-center text-xs font-semibold border border-slate-300 rounded-md py-1 tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" /></td>
+            <td class="py-2.5 px-2 text-center"><input type="number" step="any" min="0" max="100" value="${r.targetWeight}" data-target-stock="${r.id}" class="w-16 text-center text-xs font-semibold border border-slate-300 rounded-md py-1 tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" /></td>
             <td class="py-2.5 px-2 text-right tabular-nums font-medium ${r.drift > 0 ? 'text-rose-600' : r.drift < 0 ? 'text-emerald-600' : 'text-slate-400'}">${fmtPct(r.drift)}</td>
             <td class="py-2.5 px-2 text-center">${actionBadge}</td>
             <td class="py-2.5 px-2 text-right tabular-nums font-bold ${r.sharesToTrade > 0 ? 'text-emerald-700' : r.sharesToTrade < 0 ? 'text-rose-700' : 'text-slate-400'}">${r.sharesToTrade > 0 ? `+${r.sharesToTrade}` : r.sharesToTrade < 0 ? `${r.sharesToTrade}` : '—'}</td>
@@ -2364,7 +2364,7 @@ function openInsModal(existing = null) {
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div><label class="block font-semibold text-slate-700 mb-1">Purchase Date</label><input name="purchaseDate" type="date" value="${escapeHtml(p.purchaseDate || '')}" class="w-full border border-slate-300 rounded-lg px-3 py-2" /></div>
-        <div><label class="block font-semibold text-slate-700 mb-1">Monthly Premium (₹) *</label><input name="monthlyPremium" type="number" required min="0" step="100" value="${p.monthlyPremium}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Monthly Premium (₹) *</label><input name="monthlyPremium" type="number" required min="0" step="any" value="${p.monthlyPremium}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
       </div>
       <div><label class="block font-semibold text-slate-700 mb-1">Nominee (optional)</label><input name="nominee" value="${escapeHtml(p.nominee || '')}" placeholder="e.g. Spouse / Parent name" class="w-full border border-slate-300 rounded-lg px-3 py-2" /></div>
       <div class="flex justify-end gap-2 pt-3">
@@ -2485,13 +2485,13 @@ function openLiabModal(existing = null) {
         <div><label class="block font-semibold text-slate-700 mb-1">Bank / Lender</label><input name="lender" value="${escapeHtml(l.lender || '')}" placeholder="e.g. SBI, HDFC" class="w-full border border-slate-300 rounded-lg px-3 py-2" /></div>
       </div>
       <div class="grid grid-cols-2 gap-3">
-        <div><label class="block font-semibold text-slate-700 mb-1">Original Principal (₹) *</label><input name="principal" type="number" required min="0" step="1000" value="${l.principal}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
-        <div><label class="block font-semibold text-slate-700 mb-1">Outstanding Balance (₹) *</label><input name="outstanding" type="number" required min="0" step="1000" value="${l.outstanding}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Original Principal (₹) *</label><input name="principal" type="number" required min="0" step="any" value="${l.principal}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Outstanding Balance (₹) *</label><input name="outstanding" type="number" required min="0" step="any" value="${l.outstanding}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
       </div>
       <div class="grid grid-cols-3 gap-2">
-        <div><label class="block font-semibold text-slate-700 mb-1">Rate (% p.a.)</label><input name="rate" type="number" required min="0" max="45" step="0.05" value="${l.rate}" class="w-full border border-slate-300 rounded-lg px-2 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Rate (% p.a.)</label><input name="rate" type="number" required min="0" max="45" step="any" value="${l.rate}" class="w-full border border-slate-300 rounded-lg px-2 py-2 tabular-nums" /></div>
         <div><label class="block font-semibold text-slate-700 mb-1">Months Left</label><input name="remainingMonths" type="number" min="1" max="360" value="${l.remainingMonths}" class="w-full border border-slate-300 rounded-lg px-2 py-2 tabular-nums" /></div>
-        <div><label class="block font-semibold text-slate-700 mb-1">Monthly EMI (₹)</label><input name="emi" id="liabEmiInput" type="number" min="0" step="100" value="${l.emi}" class="w-full border border-slate-300 rounded-lg px-2 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Monthly EMI (₹)</label><input name="emi" id="liabEmiInput" type="number" min="0" step="any" value="${l.emi}" class="w-full border border-slate-300 rounded-lg px-2 py-2 tabular-nums" /></div>
       </div>
       <button type="button" id="liabAutoCalcEmiBtn" class="text-[11px] font-semibold text-indigo-600 hover:underline">Auto-calculate EMI from Outstanding, Rate & Months Left</button>
       <div class="flex justify-end gap-2 pt-2">
@@ -2808,12 +2808,12 @@ function openStockModal(existing = null) {
       </div>
       <div><label class="block font-semibold text-slate-700 mb-1">Company Name</label><input name="name" value="${escapeHtml(s.name)}" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" /></div>
       <div class="grid grid-cols-2 gap-3">
-        <div><label class="block font-semibold text-slate-700 mb-1">Quantity *</label><input name="qty" type="number" required min="1" step="1" value="${s.qty}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
-        <div><label class="block font-semibold text-slate-700 mb-1">Target Weight (%)</label><input name="targetWeight" type="number" min="0" max="100" step="0.5" value="${s.targetWeight}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Quantity *</label><input name="qty" type="number" required min="1" step="any" value="${s.qty}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Target Weight (%)</label><input name="targetWeight" type="number" min="0" max="100" step="any" value="${s.targetWeight}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
       </div>
       <div class="grid grid-cols-2 gap-3">
-        <div><label class="block font-semibold text-slate-700 mb-1">Avg Buy Price (₹) *</label><input name="avgPrice" type="number" required min="0.01" step="0.01" value="${s.avgPrice}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
-        <div><label class="block font-semibold text-slate-700 mb-1">Current LTP (₹) *</label><input name="currentPrice" type="number" required min="0.01" step="0.01" value="${s.currentPrice}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Avg Buy Price (₹) *</label><input name="avgPrice" type="number" required min="0.01" step="any" value="${s.avgPrice}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Current LTP (₹) *</label><input name="currentPrice" type="number" required min="0.01" step="any" value="${s.currentPrice}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
       </div>
       ${!existing ? `
       <div class="rounded-lg border border-indigo-100 bg-indigo-50/40 px-3 py-2.5 space-y-2">
@@ -2893,15 +2893,15 @@ function openMfModal(existing = null) {
             ${['SIP', 'Lump Sum', 'Both'].map(t => `<option value="${t}" ${currentType === t ? 'selected' : ''}>${t}</option>`).join('')}
           </select>
         </div>
-        <div><label class="block font-semibold text-slate-700 mb-1">Units *</label><input name="units" type="number" required min="0.01" step="0.01" value="${m.units}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Units *</label><input name="units" type="number" required min="0.01" step="any" value="${m.units}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
       </div>
       <div class="grid grid-cols-2 gap-3">
-        <div id="mfSipField"><label class="block font-semibold text-slate-700 mb-1">Monthly SIP (₹)</label><input name="sip" type="number" min="0" step="100" value="${m.sip || 0}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
-        <div id="mfLumpsumField"><label class="block font-semibold text-slate-700 mb-1">Lump Sum Amount (₹)</label><input name="lumpsum" type="number" min="0" step="500" value="${m.lumpsum || 0}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div id="mfSipField"><label class="block font-semibold text-slate-700 mb-1">Monthly SIP (₹)</label><input name="sip" type="number" min="0" step="any" value="${m.sip || 0}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div id="mfLumpsumField"><label class="block font-semibold text-slate-700 mb-1">Lump Sum Amount (₹)</label><input name="lumpsum" type="number" min="0" step="any" value="${m.lumpsum || 0}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
       </div>
       <div class="grid grid-cols-2 gap-3">
-        <div><label class="block font-semibold text-slate-700 mb-1">Avg NAV (₹) *</label><input name="avgNav" type="number" required min="0.01" step="0.01" value="${m.avgNav}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
-        <div><label class="block font-semibold text-slate-700 mb-1">Current NAV (₹) *</label><input name="currentNav" id="mfCurrentNavInput" type="number" required min="0.01" step="0.01" value="${m.currentNav}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Avg NAV (₹) *</label><input name="avgNav" type="number" required min="0.01" step="any" value="${m.avgNav}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Current NAV (₹) *</label><input name="currentNav" id="mfCurrentNavInput" type="number" required min="0.01" step="any" value="${m.currentNav}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
       </div>
       <div class="grid grid-cols-1 gap-2 pt-1 border-t border-slate-100">
         <div>
@@ -3037,11 +3037,11 @@ function openAssetModal(existing = null) {
         <input name="customTypeName" id="customTypeNameInput" placeholder="e.g. Sukanya Samriddhi, US Stocks, LIC" class="w-full border border-indigo-300 rounded-lg px-3 py-2 bg-indigo-50/40" />
       </div>
       <div class="grid grid-cols-2 gap-3">
-        <div><label class="block font-semibold text-slate-700 mb-1">Invested / Principal (₹) *</label><input name="principal" type="number" required min="0" step="100" value="${a.principal}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
-        <div><label class="block font-semibold text-slate-700 mb-1">Current Value (₹) *</label><input name="currentValue" type="number" required min="0" step="100" value="${a.currentValue}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Invested / Principal (₹) *</label><input name="principal" type="number" required min="0" step="any" value="${a.principal}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Current Value (₹) *</label><input name="currentValue" type="number" required min="0" step="any" value="${a.currentValue}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
       </div>
       <div class="grid grid-cols-3 gap-2">
-        <div><label class="block font-semibold text-slate-700 mb-1">Rate (% p.a.)</label><input name="rate" type="number" min="0" max="30" step="0.05" value="${a.rate}" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Rate (% p.a.)</label><input name="rate" type="number" min="0" max="30" step="any" value="${a.rate}" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 tabular-nums" /></div>
         <div><label class="block font-semibold text-slate-700 mb-1">Start Date</label><input name="startDate" type="date" value="${a.startDate || ''}" class="w-full border border-slate-300 rounded-lg px-2 py-2" /></div>
         <div><label class="block font-semibold text-slate-700 mb-1">Maturity Date</label><input name="maturityDate" type="date" value="${a.maturityDate || ''}" class="w-full border border-slate-300 rounded-lg px-2 py-2" /></div>
       </div>
@@ -3133,13 +3133,13 @@ function openGoalModal(existing = null) {
         <div><label class="block font-semibold text-slate-700 mb-1">Link Portfolio Source</label><select name="linkedType" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">${linkOptions.map(o => `<option value="${o.val}" ${g.linkedType === o.val ? 'selected' : ''}>${o.label}</option>`).join('')}</select></div>
       </div>
       <div class="grid grid-cols-2 gap-3">
-        <div><label class="block font-semibold text-slate-700 mb-1">Target Amount (₹) *</label><input name="targetAmount" type="number" required min="1000" step="1000" value="${g.targetAmount}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
-        <div><label class="block font-semibold text-slate-700 mb-1">Current (if Manual) (₹)</label><input name="currentAmount" type="number" min="0" step="1000" value="${g.currentAmount}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Target Amount (₹) *</label><input name="targetAmount" type="number" required min="1000" step="any" value="${g.targetAmount}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Current (if Manual) (₹)</label><input name="currentAmount" type="number" min="0" step="any" value="${g.currentAmount}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
       </div>
       <div class="grid grid-cols-3 gap-2">
-        <div><label class="block font-semibold text-slate-700 mb-1">Monthly (₹)</label><input name="monthlyContribution" type="number" min="0" step="500" value="${g.monthlyContribution}" class="w-full border border-slate-300 rounded-lg px-2 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Monthly (₹)</label><input name="monthlyContribution" type="number" min="0" step="any" value="${g.monthlyContribution}" class="w-full border border-slate-300 rounded-lg px-2 py-2 tabular-nums" /></div>
         <div><label class="block font-semibold text-slate-700 mb-1">Target Year</label><input name="targetYear" type="number" min="2026" max="2070" value="${g.targetYear}" class="w-full border border-slate-300 rounded-lg px-2 py-2 tabular-nums" /></div>
-        <div><label class="block font-semibold text-slate-700 mb-1">Est. Return %</label><input name="expectedReturn" type="number" min="0" max="20" step="0.5" value="${g.expectedReturn}" class="w-full border border-slate-300 rounded-lg px-2 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Est. Return %</label><input name="expectedReturn" type="number" min="0" max="20" step="any" value="${g.expectedReturn}" class="w-full border border-slate-300 rounded-lg px-2 py-2 tabular-nums" /></div>
       </div>
       <div class="flex justify-end gap-2 pt-3">
         <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg text-slate-600 bg-slate-100 font-semibold">Cancel</button>
@@ -3169,8 +3169,8 @@ function openTradeModal() {
       </div>
       <div><label class="block font-semibold text-slate-700 mb-1">Stock</label><select name="stockId" id="tradeStockSelect" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">${state.stocks.map(s => `<option value="${s.id}">${escapeHtml(s.symbol)} (Held: ${s.qty}, LTP: ₹${s.currentPrice})</option>`).join('')}</select></div>
       <div class="grid grid-cols-2 gap-3">
-        <div><label class="block font-semibold text-slate-700 mb-1">Quantity *</label><input name="qty" type="number" required min="1" step="1" value="5" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
-        <div><label class="block font-semibold text-slate-700 mb-1">Price (₹) *</label><input name="price" id="tradePriceInput" type="number" required min="0.01" step="0.01" value="${state.stocks[0].currentPrice}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Quantity *</label><input name="qty" type="number" required min="1" step="any" value="5" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Price (₹) *</label><input name="price" id="tradePriceInput" type="number" required min="0.01" step="any" value="${state.stocks[0].currentPrice}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
       </div>
       <div><label class="block font-semibold text-slate-700 mb-1">Notes</label><input name="notes" placeholder="e.g. Monthly rebalancing" class="w-full border border-slate-300 rounded-lg px-3 py-2" /></div>
       <div class="flex justify-end gap-2 pt-3">
@@ -4242,9 +4242,9 @@ function openSettingsModal() {
             <div class="text-[11px] text-slate-500">Hide ₹ figures on screen<span class="hidden sm:inline"> · Shortcut: <kbd class="px-1 py-0.5 bg-white border border-slate-200 rounded text-[10px]">Shift+H</kbd></span></div>
           </div>
         </div>
-        <label class="relative inline-flex items-center cursor-pointer shrink-0">
-          <input id="settingsPrivacyToggle" type="checkbox" ${privacyOn ? 'checked' : ''} class="w-4 h-4 accent-indigo-600 rounded" />
-        </label>
+        <button type="button" id="settingsPrivacyToggle" role="switch" aria-checked="${privacyOn ? 'true' : 'false'}" class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ${privacyOn ? 'bg-indigo-600' : 'bg-slate-300'}">
+          <span class="pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-200 ${privacyOn ? 'translate-x-6' : 'translate-x-1'}"></span>
+        </button>
       </div>
 
       <button type="button" id="settingsOpenModulesBtn" class="w-full flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 hover:border-violet-300 hover:bg-violet-50/40 text-left transition-colors">
@@ -4310,10 +4310,16 @@ function openSettingsModal() {
       </div>
     </div>
   `, () => {
-    const privChk = document.getElementById('settingsPrivacyToggle');
-    if (privChk) privChk.addEventListener('change', e => {
-      setPrivacyMode(e.target.checked);
-      toast(e.target.checked ? 'Privacy Mode enabled (amounts masked)' : 'Privacy Mode disabled');
+    const privBtn = document.getElementById('settingsPrivacyToggle');
+    if (privBtn) privBtn.addEventListener('click', () => {
+      const next = !isPrivacyModeOn();
+      setPrivacyMode(next);
+      const checked = next ? 'true' : 'false';
+      privBtn.setAttribute('aria-checked', checked);
+      privBtn.className = `relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ${next ? 'bg-indigo-600' : 'bg-slate-300'}`;
+      const knob = privBtn.querySelector('span');
+      if (knob) knob.className = `pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-200 ${next ? 'translate-x-6' : 'translate-x-1'}`;
+      toast(next ? 'Privacy Mode enabled (amounts masked)' : 'Privacy Mode disabled');
     });
     document.getElementById('settingsOpenModulesBtn').addEventListener('click', openModulesModal);
     document.getElementById('settingsOpenDataBtn').addEventListener('click', openDataRecoveryModal);
@@ -6306,6 +6312,9 @@ function normalizeModalControlsForMobile() {
   if (window.innerWidth > 768) return;
   const modalBody = document.getElementById('modalBody');
   if (!modalBody) return;
+  modalBody.querySelectorAll('input[type="number"][step]').forEach(inp => {
+    inp.setAttribute('step', 'any');
+  });
 
   // Shorten verbose option labels on mobile so they remain readable in dropdowns
   const optionReplacements = [

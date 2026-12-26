@@ -4311,16 +4311,16 @@ function openSettingsModal() {
     </div>
   `, () => {
     const privBtn = document.getElementById('settingsPrivacyToggle');
-    if (privBtn) privBtn.addEventListener('click', () => {
-      const next = !isPrivacyModeOn();
-      setPrivacyMode(next);
-      const checked = next ? 'true' : 'false';
-      privBtn.setAttribute('aria-checked', checked);
-      privBtn.className = `relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ${next ? 'bg-indigo-600' : 'bg-slate-300'}`;
-      const knob = privBtn.querySelector('span');
-      if (knob) knob.className = `pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-200 ${next ? 'translate-x-6' : 'translate-x-1'}`;
-      toast(next ? 'Privacy Mode enabled (amounts masked)' : 'Privacy Mode disabled');
-    });
+    if (privBtn) {
+      syncPrivacyToggleVisual(privBtn, isPrivacyModeOn());
+      privBtn.addEventListener('click', () => {
+        const next = !isPrivacyModeOn();
+        setPrivacyMode(next);
+        const updatedBtn = document.getElementById('settingsPrivacyToggle') || privBtn;
+        syncPrivacyToggleVisual(updatedBtn, next);
+        toast(next ? 'Privacy Mode enabled (amounts masked)' : 'Privacy Mode disabled');
+      });
+    }
     document.getElementById('settingsOpenModulesBtn').addEventListener('click', openModulesModal);
     document.getElementById('settingsOpenDataBtn').addEventListener('click', openDataRecoveryModal);
     document.getElementById('settingsOpenDownloadsBtn').addEventListener('click', openDownloadsModal);
@@ -6366,4 +6366,108 @@ if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', bootUniversalModalFix);
 } else {
   bootUniversalModalFix();
+}
+
+// =========================================================================
+// PRIVACY TOGGLE SWITCH MOBILE VISUAL FIX
+// Prevents `main button { padding: ... !important }` from stretching the switch
+// and explicitly animates the knob via transform/background-color.
+// =========================================================================
+function syncPrivacyToggleVisual(btn, isOn) {
+  if (!btn) return;
+  const active = Boolean(isOn);
+  btn.setAttribute('aria-checked', active ? 'true' : 'false');
+  btn.dataset.fsChecked = active ? '1' : '0';
+  btn.style.setProperty('width', '44px', 'important');
+  btn.style.setProperty('min-width', '44px', 'important');
+  btn.style.setProperty('max-width', '44px', 'important');
+  btn.style.setProperty('height', '24px', 'important');
+  btn.style.setProperty('min-height', '24px', 'important');
+  btn.style.setProperty('padding', '2px', 'important');
+  btn.style.setProperty('border-radius', '9999px', 'important');
+  btn.style.setProperty('background-color', active ? '#4f46e5' : '#cbd5e1', 'important');
+  btn.style.setProperty('display', 'inline-flex', 'important');
+  btn.style.setProperty('align-items', 'center', 'important');
+  btn.style.setProperty('justify-content', 'flex-start', 'important');
+  btn.style.setProperty('position', 'relative', 'important');
+
+  let knob = btn.querySelector('span');
+  if (!knob) {
+    knob = document.createElement('span');
+    btn.appendChild(knob);
+  }
+  knob.style.setProperty('width', '20px', 'important');
+  knob.style.setProperty('height', '20px', 'important');
+  knob.style.setProperty('border-radius', '9999px', 'important');
+  knob.style.setProperty('background-color', '#ffffff', 'important');
+  knob.style.setProperty('display', 'block', 'important');
+  knob.style.setProperty('flex-shrink', '0', 'important');
+  knob.style.setProperty('box-shadow', '0 1px 3px rgba(15,23,42,0.28)', 'important');
+  knob.style.setProperty('transition', 'transform 0.18s ease', 'important');
+  knob.style.setProperty('transform', active ? 'translateX(20px)' : 'translateX(0px)', 'important');
+}
+
+function injectPrivacyToggleFixStyles() {
+  if (document.getElementById('fsPrivacyToggleFixStyles')) return;
+  const style = document.createElement('style');
+  style.id = 'fsPrivacyToggleFixStyles';
+  style.textContent = `
+    #settingsPrivacyToggle,
+    button#settingsPrivacyToggle[role="switch"] {
+      width: 44px !important;
+      min-width: 44px !important;
+      max-width: 44px !important;
+      height: 24px !important;
+      min-height: 24px !important;
+      max-height: 24px !important;
+      padding: 2px !important;
+      border-radius: 9999px !important;
+      position: relative !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      box-sizing: border-box !important;
+      background-color: #cbd5e1;
+      transition: background-color 0.18s ease;
+    }
+    #settingsPrivacyToggle[aria-checked="true"],
+    #settingsPrivacyToggle[data-fs-checked="1"] {
+      background-color: #4f46e5 !important;
+    }
+    #settingsPrivacyToggle > span {
+      width: 20px !important;
+      height: 20px !important;
+      border-radius: 9999px !important;
+      background-color: #ffffff !important;
+      display: block !important;
+      flex-shrink: 0 !important;
+      box-shadow: 0 1px 3px rgba(15,23,42,0.28);
+      transition: transform 0.18s ease;
+      transform: translateX(0px);
+    }
+    #settingsPrivacyToggle[aria-checked="true"] > span,
+    #settingsPrivacyToggle[data-fs-checked="1"] > span {
+      transform: translateX(20px) !important;
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+// Hook openSettingsModal / MutationObserver so the switch always gets exact geometry on mobile & desktop
+const _fsSwitchObserver = new MutationObserver(() => {
+  const btn = document.getElementById('settingsPrivacyToggle');
+  if (btn && !btn.dataset.fsSwitchSynced) {
+    btn.dataset.fsSwitchSynced = '1';
+    syncPrivacyToggleVisual(btn, isPrivacyModeOn());
+  }
+});
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    injectPrivacyToggleFixStyles();
+    _fsSwitchObserver.observe(document.body, { childList: true, subtree: true });
+  });
+} else {
+  injectPrivacyToggleFixStyles();
+  _fsSwitchObserver.observe(document.body, { childList: true, subtree: true });
 }

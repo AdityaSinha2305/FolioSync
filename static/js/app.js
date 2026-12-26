@@ -785,20 +785,9 @@ function updateBadges() {
   if (fmtBtn) fmtBtn.textContent = state.compactFormat ? 'Compact (L/Cr)' : 'Exact (₹)';
   if (mobFmtBtn) mobFmtBtn.textContent = state.compactFormat ? 'L/Cr' : '₹';
 
-  if (badge) {
-    badge.className = state.isSample
-      ? 'inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200'
-      : 'inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
-    badge.innerHTML = state.isSample
-      ? '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Sample Portfolio (Editable)'
-      : '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Your Portfolio';
-  }
-  if (mobileBadge) {
-    mobileBadge.textContent = state.isSample ? 'Sample' : 'Custom';
-    mobileBadge.className = state.isSample
-      ? 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800'
-      : 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
-  }
+  // Cleanly remove top mode / sync pills from view
+  if (badge) badge.remove();
+  if (mobileBadge) mobileBadge.remove();
 }
 
 function safeRender(name, fn) {
@@ -2911,8 +2900,8 @@ function openMfModal(existing = null) {
         <div id="mfLumpsumField"><label class="block font-semibold text-slate-700 mb-1">Lump Sum Amount (₹)</label><input name="lumpsum" type="number" min="0" step="500" value="${m.lumpsum || 0}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
       </div>
       <div class="grid grid-cols-2 gap-3">
-        <div><label class="block font-semibold text-slate-700 mb-1">Avg NAV (₹) *</label><input name="avgNav" type="number" required min="0.01" step="0.0001" value="${m.avgNav}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
-        <div><label class="block font-semibold text-slate-700 mb-1">Current NAV (₹) *</label><input name="currentNav" id="mfCurrentNavInput" type="number" required min="0.01" step="0.0001" value="${m.currentNav}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Avg NAV (₹) *</label><input name="avgNav" type="number" required min="0.01" step="0.01" value="${m.avgNav}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Current NAV (₹) *</label><input name="currentNav" id="mfCurrentNavInput" type="number" required min="0.01" step="0.01" value="${m.currentNav}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
       </div>
       <div class="grid grid-cols-1 gap-2 pt-1 border-t border-slate-100">
         <div>
@@ -3048,8 +3037,8 @@ function openAssetModal(existing = null) {
         <input name="customTypeName" id="customTypeNameInput" placeholder="e.g. Sukanya Samriddhi, US Stocks, LIC" class="w-full border border-indigo-300 rounded-lg px-3 py-2 bg-indigo-50/40" />
       </div>
       <div class="grid grid-cols-2 gap-3">
-        <div><label class="block font-semibold text-slate-700 mb-1">Invested / Principal (₹) *</label><input name="principal" type="number" required min="0" value="${a.principal}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
-        <div><label class="block font-semibold text-slate-700 mb-1">Current Value (₹) *</label><input name="currentValue" type="number" required min="0" value="${a.currentValue}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Invested / Principal (₹) *</label><input name="principal" type="number" required min="0" step="100" value="${a.principal}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Current Value (₹) *</label><input name="currentValue" type="number" required min="0" step="100" value="${a.currentValue}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
       </div>
       <div class="grid grid-cols-3 gap-2">
         <div><label class="block font-semibold text-slate-700 mb-1">Rate (% p.a.)</label><input name="rate" type="number" min="0" max="30" step="0.05" value="${a.rate}" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 tabular-nums" /></div>
@@ -4249,8 +4238,8 @@ function openSettingsModal() {
             <i data-lucide="${privacyOn ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>
           </div>
           <div class="min-w-0">
-            <div class="text-sm font-bold text-slate-900">Privacy Mode (Mask Amounts)</div>
-            <div class="text-[11px] text-slate-500">Hide ₹ figures on screen · Shortcut: <kbd class="px-1 py-0.5 bg-white border border-slate-200 rounded text-[10px]">Shift+H</kbd></div>
+            <div class="text-sm font-bold text-slate-900">Privacy Mode</div>
+            <div class="text-[11px] text-slate-500">Hide ₹ figures on screen<span class="hidden sm:inline"> · Shortcut: <kbd class="px-1 py-0.5 bg-white border border-slate-200 rounded text-[10px]">Shift+H</kbd></span></div>
           </div>
         </div>
         <label class="relative inline-flex items-center cursor-pointer shrink-0">
@@ -4265,7 +4254,6 @@ function openSettingsModal() {
           </div>
           <div class="min-w-0">
             <div class="text-sm font-bold text-slate-900">Modules &amp; Navigation</div>
-            <div class="text-[11px] text-slate-500">Show or hide optional tabs without deleting data</div>
           </div>
         </div>
         <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
@@ -4278,7 +4266,6 @@ function openSettingsModal() {
           </div>
           <div class="min-w-0">
             <div class="text-sm font-bold text-slate-900">Import, Recovery &amp; Snapshots</div>
-            <div class="text-[11px] text-slate-500">Restore CSV/JSON, Groww import, snapshots &amp; reset</div>
           </div>
         </div>
         <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
@@ -4291,7 +4278,6 @@ function openSettingsModal() {
           </div>
           <div class="min-w-0">
             <div class="text-sm font-bold text-slate-900">Export &amp; Backups</div>
-            <div class="text-[11px] text-slate-500">Download CSV, JSON, SQL backup, or Family PDF</div>
           </div>
         </div>
         <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
@@ -4304,7 +4290,6 @@ function openSettingsModal() {
           </div>
           <div class="min-w-0">
             <div class="text-sm font-bold text-slate-900">Change Password</div>
-            <div class="text-[11px] text-slate-500">Update your FolioSync account password</div>
           </div>
         </div>
         <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
@@ -4317,8 +4302,7 @@ function openSettingsModal() {
               <i data-lucide="lock" class="w-4 h-4"></i>
             </div>
             <div class="min-w-0">
-              <div class="text-sm font-bold text-rose-700">Sign Out &amp; Lock</div>
-              <div class="text-[11px] text-rose-600/80">End your current session and return to sign-in</div>
+              <div class="text-sm font-bold text-rose-700">Logout</div>
             </div>
           </div>
           <i data-lucide="log-out" class="w-4 h-4 text-rose-500 shrink-0"></i>
@@ -5806,4 +5790,571 @@ if (document.readyState === 'loading') {
 } else {
   injectNameSortStyles();
   applyAllNameSorts();
+}
+
+// =========================================================================
+// MOBILE POLISH PATCH:
+// 1. Password visibility eye-toggle on ALL password inputs (Sign-In / Login / Change Password)
+// 2. Compact mobile modal sizing (fixes Mutual Fund & form modal overflow),
+//    tighter mobile font sizes, input fields, and placeholder values.
+// =========================================================================
+function injectMobilePolishStyles() {
+  if (document.getElementById('fsMobilePolishStyles')) return;
+  const style = document.createElement('style');
+  style.id = 'fsMobilePolishStyles';
+  style.textContent = `
+    /* Password visibility toggle wrapper */
+    .fs-pw-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+    .fs-pw-wrap > input {
+      padding-right: 2.5rem !important;
+      width: 100%;
+    }
+    .fs-pw-toggle {
+      position: absolute;
+      right: 0.5rem;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      border: 0;
+      padding: 0.25rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #64748b;
+      cursor: pointer;
+      border-radius: 0.375rem;
+      line-height: 1;
+    }
+    .fs-pw-toggle:hover,
+    .fs-pw-toggle:active {
+      color: #0f172a;
+      background: rgba(15, 23, 42, 0.05);
+    }
+
+    @media (max-width: 768px) {
+      /* Compact modals so Mutual Fund & other forms never break/overflow */
+      #modalOverlay {
+        padding: 0.5rem !important;
+        align-items: flex-end !important;
+      }
+      #modalOverlay > div {
+        width: 100% !important;
+        max-width: 100% !important;
+        max-height: 86vh !important;
+        margin: 0 !important;
+        border-radius: 1rem 1rem 0.5rem 0.5rem !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+      }
+      #modalTitle {
+        font-size: 0.9rem !important;
+        line-height: 1.25rem !important;
+      }
+      #modalBody {
+        padding: 0.75rem !important;
+        font-size: 0.72rem !important;
+      }
+      /* Stack 2-col grids cleanly inside narrow modals where needed */
+      #modalBody form .grid-cols-2,
+      #modalBody form .grid-cols-3 {
+        gap: 0.45rem !important;
+      }
+      #modalBody form label {
+        font-size: 0.68rem !important;
+        margin-bottom: 0.2rem !important;
+      }
+      #modalBody form input,
+      #modalBody form select,
+      #modalBody form textarea,
+      #authModal input,
+      #loginModal input {
+        font-size: 0.78rem !important;
+        padding: 0.42rem 0.55rem !important;
+        min-height: 36px !important;
+        border-radius: 0.5rem !important;
+      }
+      #modalBody form input[type="checkbox"],
+      #modalBody form input[type="radio"] {
+        min-height: auto !important;
+        padding: 0 !important;
+        width: 0.95rem !important;
+        height: 0.95rem !important;
+      }
+      #modalBody form input::placeholder,
+      #modalBody form textarea::placeholder,
+      input::placeholder {
+        font-size: 0.7rem !important;
+        color: #94a3b8;
+      }
+      /* Compact date/month inputs inside mobile modals */
+      #modalBody form input[type="date"],
+      #modalBody form input[type="month"] {
+        min-height: 36px !important;
+        font-size: 0.75rem !important;
+        padding: 0.35rem 0.5rem !important;
+      }
+      /* Compact buttons inside modals */
+      #modalBody button {
+        font-size: 0.72rem !important;
+        padding: 0.45rem 0.75rem !important;
+      }
+      /* Compact AMFI search row in Mutual Fund modal */
+      #mfFindSchemeBtn {
+        padding: 0.42rem 0.65rem !important;
+        font-size: 0.7rem !important;
+      }
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+function attachPasswordToggles(root = document) {
+  const inputs = root.querySelectorAll('input[type="password"]');
+  inputs.forEach(inp => {
+    if (inp.dataset.fsPwBound) return;
+    inp.dataset.fsPwBound = '1';
+
+    const wrap = document.createElement('div');
+    wrap.className = 'fs-pw-wrap';
+    inp.parentNode.insertBefore(wrap, inp);
+    wrap.appendChild(inp);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'fs-pw-toggle';
+    btn.setAttribute('aria-label', 'Show password');
+    btn.title = 'Show / hide password';
+    const eyeSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>';
+    const eyeOffSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>';
+    btn.innerHTML = eyeSvg;
+
+    btn.addEventListener('click', () => {
+      const showing = inp.type === 'text';
+      inp.type = showing ? 'password' : 'text';
+      btn.innerHTML = showing ? eyeSvg : eyeOffSvg;
+      btn.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+      inp.focus();
+    });
+
+    wrap.appendChild(btn);
+  });
+}
+
+// Observe DOM so dynamically rendered Sign-In, Register & Change Password modals get the eye toggle automatically
+function initPasswordToggleObserver() {
+  attachPasswordToggles(document);
+  if (window.__fsPwObserver) return;
+  window.__fsPwObserver = new MutationObserver(mutations => {
+    for (const m of mutations) {
+      if (m.addedNodes && m.addedNodes.length) {
+        attachPasswordToggles(document);
+        break;
+      }
+    }
+  });
+  window.__fsPwObserver.observe(document.body, { childList: true, subtree: true });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    injectMobilePolishStyles();
+    initPasswordToggleObserver();
+  });
+} else {
+  injectMobilePolishStyles();
+  initPasswordToggleObserver();
+}
+
+// =========================================================================
+// FINAL MOBILE & UX POLISH PATCH:
+// 1. Overview "Rebalance" link stays in Overview/Portfolio instead of forcing Buy/Sell stock alignment
+// 2. Remove top Custom / Sync / Your Portfolio pills cleanly
+// 3. Fix mobile modal height (dvh + safe-area padding) so mobile browser bars never clip bottom buttons
+// 4. Smooth, comfortable mobile font sizes & placeholder sizing
+// =========================================================================
+function injectFinalMobileModalFix() {
+  if (document.getElementById('fsFinalMobileModalFix')) return;
+  const style = document.createElement('style');
+  style.id = 'fsFinalMobileModalFix';
+  style.textContent = `
+    /* Hide any remaining sync / custom / portfolio status pills in the header */
+    #dataModeBadge, #mobileModeBadge, #directSyncStatus, #syncStatusBadge, .js-sync-pill {
+      display: none !important;
+    }
+
+    @media (max-width: 768px) {
+      /* Proper mobile modal height using dvh so browser bottom/top bars never clip content */
+      #modalOverlay {
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        padding: 0.75rem 0.65rem calc(0.75rem + env(safe-area-inset-bottom, 0px)) !important;
+        align-items: center !important;
+        justify-content: center !important;
+        box-sizing: border-box !important;
+      }
+      #modalOverlay > div {
+        width: 100% !important;
+        max-width: 100% !important;
+        max-height: calc(100dvh - 2.5rem - env(safe-area-inset-bottom, 0px)) !important;
+        display: flex !important;
+        flex-direction: column !important;
+        border-radius: 1rem !important;
+        overflow: hidden !important;
+        margin: 0 !important;
+      }
+      #modalOverlay > div > div:first-child {
+        flex-shrink: 0 !important;
+        padding: 0.7rem 0.9rem !important;
+      }
+      #modalBody {
+        flex: 1 1 auto !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        padding: 0.75rem 0.9rem 1rem !important;
+        font-size: 0.72rem !important;
+      }
+
+      /* Smooth, easy-on-the-eye compact fonts in modals */
+      #modalTitle {
+        font-size: 0.92rem !important;
+        font-weight: 700 !important;
+      }
+      #modalBody .text-sm { font-size: 0.78rem !important; line-height: 1.1rem !important; }
+      #modalBody .text-xs { font-size: 0.7rem !important; line-height: 1rem !important; }
+      #modalBody form label {
+        font-size: 0.68rem !important;
+        font-weight: 600 !important;
+      }
+      #modalBody form input,
+      #modalBody form select,
+      #modalBody form textarea {
+        font-size: 0.76rem !important;
+        padding: 0.4rem 0.55rem !important;
+        min-height: 36px !important;
+        line-height: 1.2 !important;
+      }
+      #modalBody form input::placeholder {
+        font-size: 0.68rem !important;
+      }
+      /* Prevent Purchase Date field from clipping dd/mm/yyyy on narrow phones */
+      #modalBody form input[type="date"] {
+        font-size: 0.72rem !important;
+        padding: 0.35rem 0.45rem !important;
+        min-width: 0 !important;
+      }
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+function cleanupHeaderPillsAndRebalanceLink() {
+  // 1. Remove any stray top pills
+  ['dataModeBadge', 'mobileModeBadge', 'directSyncStatus', 'syncStatusBadge'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.remove();
+  });
+
+  // 2. Make Overview's "Rebalance" link scroll to Asset Allocation / Breakdown instead of jumping to Stock Buy/Sell Alignment
+  const ovPanel = document.getElementById('tab-overview');
+  if (ovPanel) {
+    ovPanel.querySelectorAll('[data-goto-tab="align"]').forEach(el => {
+      if (el.dataset.fsRebalFixed) return;
+      el.dataset.fsRebalFixed = '1';
+      el.removeAttribute('data-goto-tab');
+      el.addEventListener('click', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        const target = document.getElementById('overviewBreakdownBody')?.closest('.card');
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          target.classList.add('ring-2', 'ring-indigo-300');
+          setTimeout(() => target.classList.remove('ring-2', 'ring-indigo-300'), 1400);
+        }
+      });
+    });
+  }
+}
+
+const _origRenderAllFinalFix = renderAll;
+renderAll = function() {
+  _origRenderAllFinalFix();
+  cleanupHeaderPillsAndRebalanceLink();
+};
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    injectFinalMobileModalFix();
+    cleanupHeaderPillsAndRebalanceLink();
+  });
+} else {
+  injectFinalMobileModalFix();
+  cleanupHeaderPillsAndRebalanceLink();
+}
+
+// =========================================================================
+// SMOOTH MOBILE TYPOGRAPHY & CONTROLS PATCH (ENTIRE APP + MODALS + DATES)
+// Overrides earlier 16px iOS-zoom rule with smooth, comfortable mobile sizing
+// across KPI cards, top nav, filter bars, inputs, date/month fields, and modals.
+// =========================================================================
+function injectSmoothMobileTypography() {
+  if (document.getElementById('fsSmoothMobileTypography')) return;
+  const style = document.createElement('style');
+  style.id = 'fsSmoothMobileTypography';
+  style.textContent = `
+    @media (max-width: 768px) {
+      /* Base & top bar */
+      body {
+        font-size: 13px !important;
+      }
+      #pageTitle,
+      header h1,
+      header .font-bold {
+        font-size: 0.92rem !important;
+      }
+      #mobileNav .mobile-nav-item,
+      #mobileDrawerNav .nav-item,
+      nav button,
+      nav a {
+        font-size: 0.74rem !important;
+      }
+
+      /* KPI cards across Stocks, MF, Overview, Assets, Goals, Insurance, Loans, Tax */
+      .card {
+        padding: 0.72rem !important;
+        border-radius: 0.75rem !important;
+      }
+      .card .text-2xl,
+      .card .text-xl,
+      .card .text-lg {
+        font-size: 0.98rem !important;
+        line-height: 1.25rem !important;
+      }
+      .card .text-xs {
+        font-size: 0.68rem !important;
+        line-height: 0.95rem !important;
+      }
+      .card .text-\[11px\],
+      .card .text-\[10px\] {
+        font-size: 0.62rem !important;
+        line-height: 0.85rem !important;
+      }
+
+      /* Search inputs, dropdown controls, date & month inputs in ALL sections */
+      main input:not([type="checkbox"]):not([type="radio"]),
+      main select,
+      main textarea,
+      .tab-panel input:not([type="checkbox"]):not([type="radio"]),
+      .tab-panel select,
+      .tab-panel textarea {
+        font-size: 0.78rem !important;
+        line-height: 1.15rem !important;
+        padding: 0.42rem 0.58rem !important;
+        min-height: 36px !important;
+        border-radius: 0.55rem !important;
+      }
+      main input[type="date"],
+      main input[type="month"],
+      .tab-panel input[type="date"],
+      .tab-panel input[type="month"] {
+        font-size: 0.75rem !important;
+        min-height: 36px !important;
+        padding: 0.36rem 0.5rem !important;
+      }
+      main input::placeholder,
+      main textarea::placeholder,
+      .tab-panel input::placeholder,
+      .tab-panel textarea::placeholder {
+        font-size: 0.72rem !important;
+      }
+
+      /* Action buttons & sort pills in every section */
+      main button,
+      .tab-panel button,
+      .fs-sort-btn {
+        font-size: 0.72rem !important;
+        padding: 0.42rem 0.65rem !important;
+      }
+      .fs-sort-btn {
+        padding: 0.24rem 0.5rem !important;
+        font-size: 0.66rem !important;
+      }
+
+      /* Filter bar wrapping so MF category dropdown never overlaps Add Mutual Fund */
+      #tab-mf .flex.flex-wrap,
+      #tab-stocks .flex.flex-wrap,
+      #tab-assets .flex.flex-wrap {
+        gap: 0.45rem !important;
+      }
+
+      /* Groww-style mobile cards */
+      .fs-mcard {
+        padding: 0.68rem 0.78rem !important;
+        border-radius: 0.75rem !important;
+      }
+      .fs-mcard-title {
+        font-size: 0.8rem !important;
+        line-height: 1.05rem !important;
+      }
+      .fs-mcard-sub {
+        font-size: 0.65rem !important;
+        line-height: 0.9rem !important;
+      }
+      .fs-mcard-val {
+        font-size: 0.8rem !important;
+        line-height: 1.05rem !important;
+      }
+      .fs-mcard-pnl {
+        font-size: 0.65rem !important;
+        line-height: 0.9rem !important;
+      }
+
+      /* Modals: smooth, readable compact sizing */
+      #modalTitle {
+        font-size: 0.88rem !important;
+      }
+      #modalBody,
+      #modalBody .text-sm,
+      #modalBody .text-xs {
+        font-size: 0.72rem !important;
+        line-height: 1.02rem !important;
+      }
+      #modalBody input:not([type="checkbox"]):not([type="radio"]),
+      #modalBody select,
+      #modalBody textarea,
+      #modalBody input[type="date"],
+      #modalBody input[type="month"] {
+        font-size: 0.75rem !important;
+        min-height: 34px !important;
+        padding: 0.36rem 0.52rem !important;
+      }
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', injectSmoothMobileTypography);
+} else {
+  injectSmoothMobileTypography();
+}
+
+// =========================================================================
+// UNIVERSAL MOBILE MODAL FIX (DATE PICKERS, SELECT DROPDOWNS & 3-COL GRIDS)
+// Fixes clipped date/month pickers (e.g. 26-12-2026 / dd-mm-yyyy) and
+// truncated <select> dropdown labels inside ALL modals on mobile (<= 768px).
+// =========================================================================
+function injectUniversalModalFix() {
+  if (document.getElementById('fsUniversalModalFix')) return;
+  const style = document.createElement('style');
+  style.id = 'fsUniversalModalFix';
+  style.textContent = `
+    @media (max-width: 768px) {
+      /* 3-column date/rate rows inside modals become 2-col or stacked so dates never clip */
+      #modalBody form .grid-cols-3 {
+        grid-template-columns: 1fr !important;
+        gap: 0.55rem !important;
+      }
+      /* 2-column rows with date or long dropdowns stack cleanly */
+      #modalBody form .grid-cols-2:has(input[type="date"]),
+      #modalBody form .grid-cols-2:has(input[type="month"]),
+      #modalBody form .grid-cols-2:has(select) {
+        grid-template-columns: 1fr !important;
+        gap: 0.55rem !important;
+      }
+
+      /* Date & month inputs: full width, compact readable font, no clipping */
+      #modalBody form input[type="date"],
+      #modalBody form input[type="month"] {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        font-size: 0.78rem !important;
+        padding: 0.42rem 0.55rem !important;
+        min-height: 38px !important;
+        box-sizing: border-box !important;
+      }
+
+      /* Select dropdowns: full width, clean ellipsis, never cramped next to arrow */
+      #modalBody form select {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        font-size: 0.78rem !important;
+        padding: 0.42rem 1.85rem 0.42rem 0.6rem !important;
+        min-height: 38px !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        box-sizing: border-box !important;
+      }
+
+      /* Shorten overly long <option> labels inside modals on narrow screens */
+      #modalBody form select option {
+        font-size: 0.85rem;
+      }
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+function normalizeModalControlsForMobile() {
+  if (window.innerWidth > 768) return;
+  const modalBody = document.getElementById('modalBody');
+  if (!modalBody) return;
+
+  // Shorten verbose option labels on mobile so they remain readable in dropdowns
+  const optionReplacements = [
+    ['EPF / PPF / NPS (Retirement)', 'EPF / PPF / NPS'],
+    ['Stock Demat Deposit / SIP', 'Stock Demat / SIP'],
+    ['Fixed Deposit (FD)', 'Fixed Deposit'],
+  ];
+
+  modalBody.querySelectorAll('select option').forEach(opt => {
+    const raw = (opt.textContent || '').trim();
+    for (const [full, shortTxt] of optionReplacements) {
+      if (raw === full) {
+        opt.textContent = shortTxt;
+        break;
+      }
+    }
+    // Trim trailing parenthetical notes on very long option labels
+    if (opt.textContent.length > 30 && opt.textContent.includes('(')) {
+      const trimmed = opt.textContent.replace(/\s*\([^)]*\)\s*$/, '').trim();
+      if (trimmed.length >= 4) opt.textContent = trimmed;
+    }
+  });
+}
+
+if (window.__fsModalFixObserver) {
+  window.__fsModalFixObserver.disconnect();
+}
+window.__fsModalFixObserver = new MutationObserver(() => {
+  const overlay = document.getElementById('modalOverlay');
+  if (overlay && !overlay.classList.contains('hidden')) {
+    normalizeModalControlsForMobile();
+  }
+});
+
+function bootUniversalModalFix() {
+  injectUniversalModalFix();
+  const overlay = document.getElementById('modalOverlay');
+  if (overlay) {
+    window.__fsModalFixObserver.observe(overlay, { attributes: true, attributeFilter: ['class'] });
+  }
+  const body = document.getElementById('modalBody');
+  if (body) {
+    window.__fsModalFixObserver.observe(body, { childList: true, subtree: true });
+  }
+  normalizeModalControlsForMobile();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', bootUniversalModalFix);
+} else {
+  bootUniversalModalFix();
 }

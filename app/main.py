@@ -711,6 +711,7 @@ def market_mf_nav(scheme_code: str, _user: models.User = Depends(get_current_use
 
 @app.post("/api/market/refresh-prices", tags=["Market"])
 def market_refresh_prices(
+    dry_run: bool = False,
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
@@ -730,9 +731,11 @@ def market_refresh_prices(
         if was_cached:
             cached_hits += 1
         if px is not None and px > 0:
-            st.current_price = px
+            old_px = float(st.current_price or 0)
+            if not dry_run:
+                st.current_price = px
             updated_stocks += 1
-            stock_updates.append({"id": st.client_id, "symbol": st.symbol, "currentPrice": px, "ticker": ticker})
+            stock_updates.append({"id": st.client_id, "symbol": st.symbol, "oldPrice": old_px, "currentPrice": px, "ticker": ticker})
         else:
             skipped_stocks.append(st.symbol)
 
@@ -769,16 +772,20 @@ def market_refresh_prices(
         except Exception:
             nav, ndate = None, ""
         if nav is not None and nav > 0:
-            mf.current_nav = nav
-            if not mf.scheme_code:
-                mf.scheme_code = code
+            old_nav = float(mf.current_nav or 0)
+            if not dry_run:
+                mf.current_nav = nav
+                if not mf.scheme_code:
+                    mf.scheme_code = code
             updated_mfs += 1
-            mf_updates.append({"id": mf.client_id, "name": mf.name, "currentNav": nav, "schemeCode": code, "date": ndate})
+            mf_updates.append({"id": mf.client_id, "name": mf.name, "oldNav": old_nav, "currentNav": nav, "schemeCode": code, "date": ndate})
         else:
             skipped_mfs.append(mf.name)
 
-    db.commit()
+    if not dry_run:
+        db.commit()
     return {
+        "dryRun": dry_run,
         "updatedStocks": updated_stocks,
         "updatedFunds": updated_mfs,
         "skippedStocks": skipped_stocks,

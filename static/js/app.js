@@ -2911,8 +2911,8 @@ function openMfModal(existing = null) {
         <div id="mfLumpsumField"><label class="block font-semibold text-slate-700 mb-1">Lump Sum Amount (₹)</label><input name="lumpsum" type="number" min="0" step="500" value="${m.lumpsum || 0}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
       </div>
       <div class="grid grid-cols-2 gap-3">
-        <div><label class="block font-semibold text-slate-700 mb-1">Avg NAV (₹) *</label><input name="avgNav" type="number" required min="0.01" step="0.01" value="${m.avgNav}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
-        <div><label class="block font-semibold text-slate-700 mb-1">Current NAV (₹) *</label><input name="currentNav" id="mfCurrentNavInput" type="number" required min="0.01" step="0.01" value="${m.currentNav}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Avg NAV (₹) *</label><input name="avgNav" type="number" required min="0.01" step="0.0001" value="${m.avgNav}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Current NAV (₹) *</label><input name="currentNav" id="mfCurrentNavInput" type="number" required min="0.01" step="0.0001" value="${m.currentNav}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
       </div>
       <div class="grid grid-cols-1 gap-2 pt-1 border-t border-slate-100">
         <div>
@@ -3048,8 +3048,8 @@ function openAssetModal(existing = null) {
         <input name="customTypeName" id="customTypeNameInput" placeholder="e.g. Sukanya Samriddhi, US Stocks, LIC" class="w-full border border-indigo-300 rounded-lg px-3 py-2 bg-indigo-50/40" />
       </div>
       <div class="grid grid-cols-2 gap-3">
-        <div><label class="block font-semibold text-slate-700 mb-1">Invested / Principal (₹) *</label><input name="principal" type="number" required min="0" step="100" value="${a.principal}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
-        <div><label class="block font-semibold text-slate-700 mb-1">Current Value (₹) *</label><input name="currentValue" type="number" required min="0" step="100" value="${a.currentValue}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Invested / Principal (₹) *</label><input name="principal" type="number" required min="0" value="${a.principal}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Current Value (₹) *</label><input name="currentValue" type="number" required min="0" value="${a.currentValue}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
       </div>
       <div class="grid grid-cols-3 gap-2">
         <div><label class="block font-semibold text-slate-700 mb-1">Rate (% p.a.)</label><input name="rate" type="number" min="0" max="30" step="0.05" value="${a.rate}" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 tabular-nums" /></div>
@@ -4019,43 +4019,142 @@ if (bnrDismiss) bnrDismiss.addEventListener('click', () => {
 
 async function refreshLivePrices() {
   const btns = [...document.querySelectorAll('.js-refresh-live-prices')];
-  btns.forEach(b => {
-    b.disabled = true;
-    const lbl = b.querySelector('.js-refresh-label');
-    if (lbl) lbl.textContent = 'Refreshing…';
-    const svg = b.querySelector('svg');
-    if (svg) svg.classList.add('animate-spin');
-  });
-  try {
-    const res = await directApi('/api/market/refresh-prices', { method: 'POST' });
-    (res.stocks || []).forEach(u => {
-      const st = (state.stocks || []).find(x => x.id === u.id);
-      if (st) st.currentPrice = u.currentPrice;
-    });
-    (res.mutualFunds || []).forEach(u => {
-      const mf = (state.mutualFunds || []).find(x => x.id === u.id);
-      if (mf) {
-        mf.currentNav = u.currentNav;
-        if (u.schemeCode) mf.schemeCode = u.schemeCode;
-      }
-    });
-    syncCurrentNetWorth();
-    renderAll();
-    const skippedCount = (res.skippedStocks || []).length + (res.skippedFunds || []).length;
-    const msg = `Updated ${res.updatedStocks || 0} stocks & ${res.updatedFunds || 0} mutual funds` + (skippedCount ? ` (${skippedCount} skipped)` : '');
-    toast(msg);
-  } catch (err) {
-    toast(err.message || 'Could not refresh live prices right now.', 'error');
-  } finally {
+  const setLoading = (loading, text = 'Refresh Prices') => {
     btns.forEach(b => {
-      b.disabled = false;
+      b.disabled = loading;
       const lbl = b.querySelector('.js-refresh-label');
-      if (lbl) lbl.textContent = 'Refresh Prices';
+      if (lbl) lbl.textContent = text;
       const svg = b.querySelector('svg');
-      if (svg) svg.classList.remove('animate-spin');
+      if (svg) svg.classList.toggle('animate-spin', loading);
     });
+  };
+
+  setLoading(true, 'Checking…');
+  try {
+    // Step 1: Fetch preview (dry_run=true) without modifying DB or UI state
+    const preview = await directApi('/api/market/refresh-prices?dry_run=true', { method: 'POST' });
+    const stockUpdates = preview.stocks || [];
+    const mfUpdates = preview.mutualFunds || [];
+    const skippedStocks = preview.skippedStocks || [];
+    const skippedFunds = preview.skippedFunds || [];
+
+    if (!stockUpdates.length && !mfUpdates.length) {
+      toast('No matching live prices found to update.', 'info');
+      return;
+    }
+
+    const fmtDiff = (oldV, newV) => {
+      const o = Number(oldV) || 0;
+      const n = Number(newV) || 0;
+      if (o <= 0) return '<span class="text-slate-400">—</span>';
+      const pct = ((n - o) / o) * 100;
+      const cls = pct > 0 ? 'text-emerald-600' : pct < 0 ? 'text-rose-600' : 'text-slate-500';
+      return `<span class="${cls} font-semibold tabular-nums">${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%</span>`;
+    };
+
+    const stockRowsHtml = stockUpdates.map(u => `
+      <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-slate-50 cursor-pointer">
+        <input type="checkbox" class="mt-0.5 accent-indigo-600 js-confirm-stk-upd" data-id="${escapeHtml(u.id)}" data-price="${u.currentPrice}" checked />
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-slate-900 truncate">${escapeHtml(u.symbol)} <span class="text-[10px] font-medium text-slate-400">${escapeHtml(u.ticker || '')}</span></span>
+            ${fmtDiff(u.oldPrice, u.currentPrice)}
+          </div>
+          <div class="text-[11px] text-slate-600 mt-0.5 tabular-nums">
+            ${fmtINR(u.oldPrice, true)} → <strong class="text-slate-900">${fmtINR(u.currentPrice, true)}</strong>
+          </div>
+        </div>
+      </label>
+    `).join('');
+
+    const mfRowsHtml = mfUpdates.map(u => `
+      <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-slate-50 cursor-pointer">
+        <input type="checkbox" class="mt-0.5 accent-violet-600 js-confirm-mf-upd" data-id="${escapeHtml(u.id)}" data-nav="${u.currentNav}" data-code="${escapeHtml(u.schemeCode || '')}" checked />
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-slate-900 truncate">${escapeHtml(u.name)}</span>
+            ${fmtDiff(u.oldNav, u.currentNav)}
+          </div>
+          <div class="text-[11px] text-slate-600 mt-0.5 tabular-nums">
+            ₹${Number(u.oldNav || 0).toFixed(2)} → <strong class="text-slate-900">₹${Number(u.currentNav || 0).toFixed(2)}</strong>
+            ${u.schemeCode ? `<span class="text-slate-400"> · Code ${escapeHtml(u.schemeCode)}</span>` : ''}
+            ${u.date ? `<span class="text-slate-400"> · ${escapeHtml(u.date)}</span>` : ''}
+          </div>
+        </div>
+      </label>
+    `).join('');
+
+    const skippedHtml = (skippedStocks.length || skippedFunds.length)
+      ? `<div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-800">
+          <strong>Skipped (no match found):</strong> ${escapeHtml([...skippedStocks, ...skippedFunds].join(', '))}
+        </div>`
+      : '';
+
+    openModal('Confirm Live Price Updates', `
+      <div class="space-y-3.5 text-xs">
+        <p class="text-slate-600">Review the matched stocks and mutual funds below. Uncheck any item that looks incorrect before applying.</p>
+        ${stockUpdates.length ? `
+          <div class="space-y-1.5">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Stocks (${stockUpdates.length})</div>
+            <div class="space-y-1.5 max-h-48 overflow-y-auto">${stockRowsHtml}</div>
+          </div>` : ''}
+        ${mfUpdates.length ? `
+          <div class="space-y-1.5">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Mutual Funds (${mfUpdates.length})</div>
+            <div class="space-y-1.5 max-h-48 overflow-y-auto">${mfRowsHtml}</div>
+          </div>` : ''}
+        ${skippedHtml}
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200 font-semibold">Cancel</button>
+          <button type="button" id="confirmApplyLivePricesBtn" class="px-4 py-2 rounded-lg text-white bg-emerald-600 hover:bg-emerald-700 font-semibold">Apply Selected Updates</button>
+        </div>
+      </div>
+    `, () => {
+      document.getElementById('confirmApplyLivePricesBtn').addEventListener('click', () => {
+        let appliedStocks = 0;
+        let appliedMfs = 0;
+
+        document.querySelectorAll('.js-confirm-stk-upd:checked').forEach(chk => {
+          const id = chk.dataset.id;
+          const px = Number(chk.dataset.price);
+          const st = (state.stocks || []).find(x => x.id === id);
+          if (st && px > 0) {
+            st.currentPrice = px;
+            if (typeof crudUpdate === 'function') crudUpdate('stocks', st.id, st);
+            appliedStocks++;
+          }
+        });
+
+        document.querySelectorAll('.js-confirm-mf-upd:checked').forEach(chk => {
+          const id = chk.dataset.id;
+          const nav = Number(chk.dataset.nav);
+          const code = chk.dataset.code || '';
+          const mf = (state.mutualFunds || []).find(x => x.id === id);
+          if (mf && nav > 0) {
+            mf.currentNav = nav;
+            if (code && !mf.schemeCode) mf.schemeCode = code;
+            if (typeof crudUpdate === 'function') crudUpdate('mutual-funds', mf.id, mf);
+            appliedMfs++;
+          }
+        });
+
+        if (appliedStocks > 0 || appliedMfs > 0) {
+          if (typeof syncCurrentNetWorth === 'function') syncCurrentNetWorth();
+          renderAll();
+          toast(`Updated ${appliedStocks} stock(s) & ${appliedMfs} mutual fund(s).`);
+        } else {
+          toast('No items selected to update.', 'info');
+        }
+        closeModal();
+      });
+    });
+  } catch (err) {
+    toast(err.message || 'Could not fetch live prices right now.', 'error');
+  } finally {
+    setLoading(false);
   }
 }
+
 
 // =========================================================================
 // SETTINGS HUB (CLEAN MENU -> SUB-MODALS)
@@ -5480,4 +5579,231 @@ if (document.readyState === 'loading') {
 } else {
   injectExtendedMobileStyles();
   renderExtendedMobileLists();
+}
+
+// =========================================================================
+// ALPHABETICAL NAME SORTING WITH SMALL ARROW ICON (A→Z / Z→A)
+// Covers: Stocks, Mutual Funds, Accounts & Assets, Goals, Insurance,
+//         Liabilities/Loans, Income Strategies, and Buy/Sell Alignment
+// Works on both desktop tables and Groww-style mobile card lists.
+// =========================================================================
+const FS_SORT_KEY = 'foliosync_name_sort_dirs_v1';
+const FS_SORT_SECTIONS = [
+  { key: 'stocks',      tabId: 'tab-stocks',      tbodyId: 'stocksTableBody',     mobileId: 'stocksMobileList',     label: 'Name' },
+  { key: 'mf',          tabId: 'tab-mf',          tbodyId: 'mfTableBody',         mobileId: 'mfMobileList',         label: 'Fund Name' },
+  { key: 'assets',      tabId: 'tab-assets',      tbodyId: 'assetsTableBody',     mobileId: 'assetsMobileList',     label: 'Account' },
+  { key: 'goals',       tabId: 'tab-goals',       gridId:  'goalsCardsGrid',                                        label: 'Goal Name' },
+  { key: 'insurance',   tabId: 'tab-insurance',   tbodyId: 'insTableBody',        mobileId: 'insMobileList',        label: 'Policy Name' },
+  { key: 'liabilities', tabId: 'tab-liabilities', tbodyId: 'liabTableBody',       mobileId: 'liabMobileList',       label: 'Loan Name' },
+  { key: 'income',      tabId: 'tab-income',      tbodyId: 'strategiesTableBody', mobileId: 'strategiesMobileList', label: 'Strategy' },
+  { key: 'align',       tabId: 'tab-align',       tbodyId: 'alignTableBody',      mobileId: 'alignMobileList',      label: 'Symbol' }
+];
+
+function getSortDirs() {
+  const defaults = {};
+  FS_SORT_SECTIONS.forEach(s => { defaults[s.key] = 'asc'; });
+  try {
+    const raw = localStorage.getItem(FS_SORT_KEY);
+    if (!raw) return defaults;
+    return { ...defaults, ...JSON.parse(raw) };
+  } catch (e) {
+    return defaults;
+  }
+}
+
+function setSortDir(sectionKey, dir) {
+  const map = getSortDirs();
+  map[sectionKey] = dir;
+  try { localStorage.setItem(FS_SORT_KEY, JSON.stringify(map)); } catch (e) {}
+}
+
+function injectNameSortStyles() {
+  if (document.getElementById('fsNameSortStyles')) return;
+  const style = document.createElement('style');
+  style.id = 'fsNameSortStyles';
+  style.textContent = `
+    .fs-sort-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.25rem 0.55rem;
+      border-radius: 0.5rem;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 0.7rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+    .fs-sort-btn:hover {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: #0f172a;
+    }
+    .fs-sort-arrow {
+      display: inline-block;
+      font-size: 0.72rem;
+      line-height: 1;
+      color: #4f46e5;
+      transition: transform 0.18s ease;
+    }
+    .fs-sort-bar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      margin-bottom: 0.45rem;
+    }
+    th.fs-sortable-th {
+      cursor: pointer;
+      user-select: none;
+    }
+    th.fs-sortable-th:hover {
+      color: #0f172a;
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+function getRowSortText(el) {
+  const titleEl = el.querySelector('.fs-mcard-title, .font-bold, h3');
+  return (titleEl ? titleEl.textContent : el.textContent || '').trim().toLowerCase();
+}
+
+function sortDomChildrenByName(container, selector, dir) {
+  if (!container) return;
+  const items = Array.from(container.querySelectorAll(selector));
+  if (items.length <= 1) return;
+  items.sort((a, b) => {
+    const cmp = getRowSortText(a).localeCompare(getRowSortText(b), undefined, { numeric: true, sensitivity: 'base' });
+    return dir === 'desc' ? -cmp : cmp;
+  });
+  items.forEach(item => container.appendChild(item));
+}
+
+function updateSortButtonsUI() {
+  const dirs = getSortDirs();
+  FS_SORT_SECTIONS.forEach(sec => {
+    const dir = dirs[sec.key] || 'asc';
+    const arrow = dir === 'desc' ? '↓' : '↑';
+    const labelText = dir === 'desc' ? 'Z–A' : 'A–Z';
+
+    const btn = document.getElementById(`fsSortBtn_${sec.key}`);
+    if (btn) {
+      btn.innerHTML = `<span>${sec.label}: ${labelText}</span><span class="fs-sort-arrow" aria-hidden="true">${arrow}</span>`;
+      btn.setAttribute('aria-label', `Sort ${sec.label} ${dir === 'desc' ? 'ascending' : 'descending'}`);
+    }
+
+    const thArrow = document.getElementById(`fsThArrow_${sec.key}`);
+    if (thArrow) {
+      thArrow.textContent = arrow;
+    }
+  });
+}
+
+function applyAllNameSorts() {
+  const dirs = getSortDirs();
+  FS_SORT_SECTIONS.forEach(sec => {
+    const dir = dirs[sec.key] || 'asc';
+
+    // Desktop table tbody
+    if (sec.tbodyId) {
+      const tbody = document.getElementById(sec.tbodyId);
+      if (tbody) {
+        const rows = tbody.querySelectorAll('tr');
+        // Skip empty-state single colspan rows
+        if (rows.length > 1) {
+          sortDomChildrenByName(tbody, ':scope > tr', dir);
+        }
+      }
+      // Make first column header clickable with small arrow indicator
+      const table = tbody ? tbody.closest('table') : null;
+      const firstTh = table ? table.querySelector('thead th') : null;
+      if (firstTh && !firstTh.dataset.fsSortBound) {
+        firstTh.dataset.fsSortBound = '1';
+        firstTh.classList.add('fs-sortable-th');
+        const span = document.createElement('span');
+        span.id = `fsThArrow_${sec.key}`;
+        span.className = 'fs-sort-arrow ml-1';
+        span.textContent = dir === 'desc' ? '↓' : '↑';
+        firstTh.appendChild(span);
+        firstTh.addEventListener('click', () => toggleSectionSort(sec.key));
+      }
+    }
+
+    // Groww-style mobile card list
+    if (sec.mobileId) {
+      const mList = document.getElementById(sec.mobileId);
+      if (mList) {
+        sortDomChildrenByName(mList, ':scope > button.fs-mcard', dir);
+      }
+    }
+
+    // Goals card grid
+    if (sec.gridId) {
+      const grid = document.getElementById(sec.gridId);
+      if (grid) {
+        sortDomChildrenByName(grid, ':scope > .card', dir);
+      }
+    }
+  });
+
+  ensureSectionSortButtons();
+  updateSortButtonsUI();
+}
+
+function ensureSectionSortButtons() {
+  FS_SORT_SECTIONS.forEach(sec => {
+    if (document.getElementById(`fsSortBar_${sec.key}`)) return;
+    let target = null;
+    if (sec.mobileId) {
+      const mList = document.getElementById(sec.mobileId);
+      if (mList && mList.parentElement) target = mList;
+    } else if (sec.gridId) {
+      const grid = document.getElementById(sec.gridId);
+      if (grid && grid.parentElement) target = grid;
+    }
+    if (!target || !target.parentElement) return;
+
+    const bar = document.createElement('div');
+    bar.id = `fsSortBar_${sec.key}`;
+    bar.className = 'fs-sort-bar';
+    const btn = document.createElement('button');
+    btn.id = `fsSortBtn_${sec.key}`;
+    btn.type = 'button';
+    btn.className = 'fs-sort-btn';
+    btn.addEventListener('click', () => toggleSectionSort(sec.key));
+    bar.appendChild(btn);
+
+    // Place right before the table's scroll container or the grid
+    const anchor = sec.tbodyId
+      ? (document.getElementById(sec.tbodyId)?.closest('.overflow-x-auto') || target)
+      : target;
+    anchor.parentElement.insertBefore(bar, anchor);
+  });
+}
+
+function toggleSectionSort(sectionKey) {
+  const dirs = getSortDirs();
+  const next = dirs[sectionKey] === 'asc' ? 'desc' : 'asc';
+  setSortDir(sectionKey, next);
+  applyAllNameSorts();
+}
+
+const _origRenderAllSort = renderAll;
+renderAll = function() {
+  _origRenderAllSort();
+  applyAllNameSorts();
+};
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    injectNameSortStyles();
+    applyAllNameSorts();
+  });
+} else {
+  injectNameSortStyles();
+  applyAllNameSorts();
 }

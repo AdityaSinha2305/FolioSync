@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FolioSync</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="icon" type="image/png" href="./static/earning.png">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+        },
+      },
+    };
+  </script>
+  <style>
+    html, body { font-family: 'Inter', system-ui, sans-serif; background-color: #f8fafc; color: #0f172a; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+    .overflow-x-auto { -webkit-overflow-scrolling: touch; }
+    .card { transition: box-shadow 0.2s ease, border-color 0.2s ease; min-width: 0; }
+    .card:hover { border-color: #cbd5e1; }
+    @media (max-width: 640px) {
+      .card { border-radius: 0.75rem; }
+      input, select, button { font-size: 13px; }
+      table th, table td { white-space: nowrap; }
+    }
+    .grid > * { min-width: 0; }
+    .mobile-drawer-backdrop { background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(2px); }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .nav-item.active { background-color: #0f172a; color: #ffffff; }
+    .nav-item:not(.active):hover { background-color: #f1f5f9; color: #0f172a; }
+    .mobile-nav-item.active { color: #0f172a; border-bottom: 2px solid #0f172a; }
+    .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 0.875rem; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+    .modal-backdrop { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { opacity: 0.6; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row">
+
+  <!-- ==================== ADMIN ENCRYPTED VAULT GATE ==================== -->
+  <div id="authOverlay" class="fixed inset-0 z-[100] bg-slate-950 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 px-6 py-6 text-white text-center space-y-2">
+        <div class="w-12 h-12 rounded-2xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center mx-auto">
+          <i data-lucide="shield-check" class="w-6 h-6 text-indigo-300"></i>
+        </div>
+        <h2 id="authHeaderTitle" class="text-lg font-bold tracking-tight">FolioSync</h2>
+        <p id="authHeaderSubtitle" class="text-xs text-slate-300">Personal wealth dashboard</p>
+      </div>
+      <div id="authBootLoader" class="px-6 py-8 text-center space-y-3">
+        <div class="w-7 h-7 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
+        <div class="text-xs font-medium text-slate-500">Loading your workspace…</div>
+      </div>
+
+      <!-- LOGIN FORM (populated by api.js) -->
+      <form id="authLoginForm" class="p-6 space-y-4 hidden"></form>
+
+      <!-- REGISTER FORM (populated by api.js) -->
+      <form id="authSetupForm" class="p-6 space-y-3.5 hidden"></form>
+    </div>
+  </div>
+
+
+
+  <!-- ==================== MOBILE / TABLET SLIDE-OUT MENU DRAWER ==================== -->
+  <div id="mobileDrawerOverlay" class="fixed inset-0 z-50 hidden lg:hidden mobile-drawer-backdrop">
+    <aside class="w-72 max-w-[85vw] h-full bg-white shadow-2xl flex flex-col border-r border-slate-200">
+      <div class="flex items-center justify-between px-5 h-14 border-b border-slate-100">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-slate-900 flex items-center justify-center text-white">
+            <i data-lucide="layers" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <div class="font-bold text-slate-900 text-sm leading-tight">FolioSync</div>
+            <div class="text-[10px] font-medium text-slate-500">Pro Wealth Dashboard</div>
+          </div>
+        </div>
+        <button id="mobileDrawerCloseBtn" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100" aria-label="Close Menu">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <nav class="flex-1 px-3 py-3 space-y-1 overflow-y-auto" id="mobileDrawerNav">
+        <button data-tab="overview" class="nav-item active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-600"><i data-lucide="layout-dashboard" class="w-4 h-4"></i> Overview</button>
+        <button data-tab="stocks" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-600"><i data-lucide="trending-up" class="w-4 h-4"></i> Stocks</button>
+        <button data-tab="mf" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-600"><i data-lucide="pie-chart" class="w-4 h-4"></i> Mutual Funds</button>
+        <button data-tab="assets" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-600"><i data-lucide="landmark" class="w-4 h-4"></i> Accounts & Assets</button>
+        <button data-tab="income" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-600"><i data-lucide="wallet-cards" class="w-4 h-4"></i> Income & Strategy</button>
+        <button data-tab="goals" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-600"><i data-lucide="target" class="w-4 h-4"></i> Goals Planner</button>
+        <button data-tab="yearly" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-600"><i data-lucide="calendar-range" class="w-4 h-4"></i> Year-Wise Split</button>
+        <button data-tab="align" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-600"><i data-lucide="scale" class="w-4 h-4"></i> Buy/Sell Alignment</button>
+        <button data-tab="insurance" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-600"><i data-lucide="shield-plus" class="w-4 h-4"></i> Insurance</button>
+        <button data-tab="liabilities" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-600"><i data-lucide="credit-card" class="w-4 h-4"></i> Liabilities & Loans</button>
+        <button data-tab="tax" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-600"><i data-lucide="calculator" class="w-4 h-4"></i> Income Tax</button>
+        <button data-tab="journal" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-600"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Journal & CSV</button>
+      </nav>
+      <div class="p-4 border-t border-slate-100 space-y-2">
+        <button id="drawerImportBtn" class="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold py-2 rounded-lg">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import Backup CSV
+        </button>
+        <button id="drawerExportBtn" class="w-full flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold py-2 rounded-lg">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i> Export Full CSV
+        </button>
+        <div class="flex gap-2">
+          <button id="drawerLogoutBtn" class="flex-1 flex items-center justify-center gap-1 text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 py-2 rounded-lg"><i data-lucide="log-out" class="w-3.5 h-3.5"></i> Lock</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Desktop Sidebar -->
+  <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white border-r border-slate-200 z-30">
+    <div class="flex items-center gap-3 px-6 h-16 border-b border-slate-100">
+      <div class="w-9 h-9 rounded-xl bg-slate-900 flex items-center justify-center text-white shadow-sm">
+        <i data-lucide="layers" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <div class="font-bold text-slate-900 leading-tight tracking-tight">FolioSync</div>
+        <div class="text-[11px] font-medium text-slate-500">Wealth, Goals & Rebalancer</div>
+      </div>
+    </div>
+
+    <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto" id="sidebarNav">
+      <button data-tab="overview" class="nav-item active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors text-slate-600">
+        <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i> Overview
+      </button>
+      <button data-tab="stocks" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors text-slate-600">
+        <i data-lucide="trending-up" class="w-4 h-4 shrink-0"></i> Stocks
+      </button>
+      <button data-tab="mf" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors text-slate-600">
+        <i data-lucide="pie-chart" class="w-4 h-4 shrink-0"></i> Mutual Funds
+      </button>
+      <button data-tab="assets" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors text-slate-600">
+        <i data-lucide="landmark" class="w-4 h-4 shrink-0"></i> Accounts & Assets
+      </button>
+      <button data-tab="income" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors text-slate-600">
+        <i data-lucide="wallet-cards" class="w-4 h-4 shrink-0"></i> Income & Strategy
+      </button>
+      <button data-tab="goals" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors text-slate-600">
+        <i data-lucide="target" class="w-4 h-4 shrink-0"></i> Goals Planner
+      </button>
+      <button data-tab="yearly" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors text-slate-600">
+        <i data-lucide="calendar-range" class="w-4 h-4 shrink-0"></i> Year-Wise Split
+      </button>
+      <button data-tab="align" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors text-slate-600">
+        <i data-lucide="scale" class="w-4 h-4 shrink-0"></i> Buy/Sell Alignment
+      </button>
+      <button data-tab="insurance" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors text-slate-600">
+        <i data-lucide="shield-plus" class="w-4 h-4 shrink-0"></i> Insurance
+      </button>
+      <button data-tab="liabilities" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors text-slate-600">
+        <i data-lucide="credit-card" class="w-4 h-4 shrink-0"></i> Liabilities & Loans
+      </button>
+      <button data-tab="tax" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors text-slate-600">
+        <i data-lucide="calculator" class="w-4 h-4 shrink-0"></i> Income Tax
+      </button>
+      <button data-tab="journal" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors text-slate-600">
+        <i data-lucide="file-spreadsheet" class="w-4 h-4 shrink-0"></i> Journal & CSV
+      </button>
+    </nav>
+
+    <div class="p-4 border-t border-slate-100 space-y-2.5">
+      <div class="flex items-center justify-between text-xs text-slate-500 px-1">
+        <span>Currency Format</span>
+        <button id="toggleFormatBtn" class="font-semibold text-indigo-600 hover:text-indigo-700 transition-colors">Exact (₹)</button>
+      </div>
+      <button id="sidebarAddBtn" class="w-full flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium py-2.5 px-4 rounded-lg transition-colors shadow-sm">
+        <i data-lucide="plus" class="w-4 h-4"></i> Quick Add
+      </button>
+      <div class="flex items-center justify-between gap-2 pt-0.5">
+        <button id="sidebarLoadSample" class="flex-1 text-[11px] font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 py-1.5 px-2 rounded-md transition-colors">Sample Data</button>
+        <button id="sidebarClearAll" class="flex-1 text-[11px] font-medium text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 py-1.5 px-2 rounded-md transition-colors">Start Fresh</button>
+      </div>
+      <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
+        <button id="sidebarLogoutBtn" class="flex-1 flex items-center justify-center gap-1 text-[11px] font-medium text-slate-600 hover:text-rose-700 py-1.5 rounded-md hover:bg-rose-50 transition-colors">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Lock
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Mobile / Tablet Header -->
+  <header class="lg:hidden sticky top-0 z-30 bg-white border-b border-slate-200">
+    <div class="flex items-center justify-between px-4 h-14">
+      <div class="flex items-center gap-2">
+        <button id="mobileDrawerOpenBtn" class="p-1.5 -ml-1 rounded-lg text-slate-700 hover:bg-slate-100" aria-label="Open Menu">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <div class="w-7 h-7 rounded-lg bg-slate-900 flex items-center justify-center text-white shrink-0">
+          <i data-lucide="layers" class="w-4 h-4"></i>
+        </div>
+        <span class="font-bold text-slate-900 tracking-tight">FolioSync</span>
+        <span id="mobileModeBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Sample</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="mobileLogoutBtn" class="p-1.5 text-slate-500 hover:text-rose-600 rounded bg-slate-100" title="Lock Dashboard">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="mobileToggleFormatBtn" class="text-xs font-semibold text-indigo-600 px-2 py-1 rounded bg-indigo-50">₹</button>
+        <button id="mobileAddBtn" class="flex items-center gap-1 bg-slate-900 text-white text-xs font-medium px-3 py-1.5 rounded-lg">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add
+        </button>
+      </div>
+    </div>
+    <div class="flex overflow-x-auto no-scrollbar border-t border-slate-100 px-2" id="mobileNav">
+      <button data-tab="overview" class="mobile-nav-item active shrink-0 px-3 py-2.5 text-xs font-semibold text-slate-500">Overview</button>
+      <button data-tab="stocks" class="mobile-nav-item shrink-0 px-3 py-2.5 text-xs font-semibold text-slate-500">Stocks</button>
+      <button data-tab="mf" class="mobile-nav-item shrink-0 px-3 py-2.5 text-xs font-semibold text-slate-500">MF</button>
+      <button data-tab="assets" class="mobile-nav-item shrink-0 px-3 py-2.5 text-xs font-semibold text-slate-500">Accounts</button>
+      <button data-tab="income" class="mobile-nav-item shrink-0 px-3 py-2.5 text-xs font-semibold text-slate-500">Income</button>
+      <button data-tab="goals" class="mobile-nav-item shrink-0 px-3 py-2.5 text-xs font-semibold text-slate-500">Goals</button>
+      <button data-tab="yearly" class="mobile-nav-item shrink-0 px-3 py-2.5 text-xs font-semibold text-slate-500">Yearly</button>
+      <button data-tab="align" class="mobile-nav-item shrink-0 px-3 py-2.5 text-xs font-semibold text-slate-500">Align</button>
+      <button data-tab="insurance" class="mobile-nav-item shrink-0 px-3 py-2.5 text-xs font-semibold text-slate-500">Insure</button>
+      <button data-tab="liabilities" class="mobile-nav-item shrink-0 px-3 py-2.5 text-xs font-semibold text-slate-500">Loans</button>
+      <button data-tab="tax" class="mobile-nav-item shrink-0 px-3 py-2.5 text-xs font-semibold text-slate-500">Tax</button>
+      <button data-tab="journal" class="mobile-nav-item shrink-0 px-3 py-2.5 text-xs font-semibold text-slate-500">CSV</button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 lg:pl-64 min-w-0">
+    <!-- Top Bar (Desktop) -->
+    <div class="hidden lg:flex items-center justify-between px-8 h-16 bg-white/80 backdrop-blur border-b border-slate-200 sticky top-0 z-20">
+      <div class="flex items-center gap-3">
+        <h1 id="pageTitle" class="text-lg font-bold text-slate-900 tracking-tight">Portfolio Overview</h1>
+        <span id="mysqlSyncBadge" class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Synced</span>
+        <span id="dataModeBadge" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Sample Portfolio (Editable)
+        </span>
+      </div>
+      <div class="flex items-center gap-2.5">
+        <button type="button" id="topRefreshPricesBtn" class="js-refresh-live-prices flex items-center gap-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 px-3 py-2 rounded-lg transition-colors" title="Fetch latest NSE/BSE stock prices &amp; AMFI NAVs">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 pointer-events-none"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          <span class="js-refresh-label">Refresh Prices</span>
+        </button>
+        <button id="topLogTradeBtn" class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 px-3 py-2 rounded-lg transition-colors">
+          <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i> Log Buy/Sell
+        </button>
+        <button id="topImportCsvBtn" class="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 px-3 py-2 rounded-lg transition-colors">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import CSV
+        </button>
+        <button id="topExportCsvBtn" class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 px-3 py-2 rounded-lg transition-colors">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+        </button>
+      </div>
+    </div>
+
+    <div class="p-3 sm:p-6 lg:p-8 pb-16 lg:pb-8 max-w-7xl mx-auto space-y-5 sm:space-y-6">
+
+      <!-- ==================== OVERVIEW TAB ==================== -->
+      <section id="tab-overview" class="tab-panel space-y-6">
+        <div id="overviewEmptyBanner" class="hidden card p-8 text-center space-y-4">
+          <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+            <i data-lucide="rocket" class="w-6 h-6"></i>
+          </div>
+          <div class="max-w-md mx-auto">
+            <h2 class="text-lg font-bold text-slate-900">Build Your Complete Financial Hub</h2>
+            <p class="text-sm text-slate-500 mt-1">Track Stocks, Mutual Funds, PF, EPF, PPF, NPS, FDs, Bank Accounts, or any custom asset—all aligned to your goals.</p>
+          </div>
+          <div class="flex flex-wrap items-center justify-center gap-2.5">
+            <button data-open-modal="stock" class="bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">+ Add Stock</button>
+            <button data-open-modal="mf" class="bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">+ Add Mutual Fund</button>
+            <button data-open-modal="asset" class="bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">+ Add Account / PF / FD</button>
+            <button id="emptyLoadSampleBtn" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium px-4 py-2 rounded-lg transition-colors">Load Sample Data</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" id="overviewKpis"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="card p-5 flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">Asset Allocation</h2>
+                <p class="text-xs text-slate-500">All accounts & investments</p>
+              </div>
+              <button data-goto-tab="align" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">Rebalance →</button>
+            </div>
+            <div class="relative h-60 flex-1">
+              <canvas id="assetDonutChart"></canvas>
+            </div>
+            <div id="assetLegend" class="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 text-xs"></div>
+          </div>
+
+          <div class="card p-5 lg:col-span-2 flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">Wealth Growth Trajectory</h2>
+                <p class="text-xs text-slate-500">Projected value including monthly SIPs & compounding</p>
+              </div>
+              <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg" id="projHorizonBtns">
+                <button data-years="3" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600">3Y</button>
+                <button data-years="5" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm">5Y</button>
+                <button data-years="10" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600">10Y</button>
+                <button data-years="15" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600">15Y</button>
+              </div>
+            </div>
+            <div class="relative h-72 flex-1">
+              <canvas id="growthLineChart"></canvas>
+            </div>
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 border-t border-slate-100 pt-3">
+              <span id="projSummaryText">Based on weighted expected return & active SIPs.</span>
+              <span class="font-medium text-slate-700" id="projEndValueText"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="card p-5 lg:col-span-2">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-sm font-bold text-slate-900">Portfolio Breakdown</h2>
+              <button data-goto-tab="yearly" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">View Year-Wise Split →</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead>
+                  <tr class="text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                    <th class="pb-2.5 font-semibold">Bucket / Class</th>
+                    <th class="pb-2.5 font-semibold text-right">Invested</th>
+                    <th class="pb-2.5 font-semibold text-right">Current</th>
+                    <th class="pb-2.5 font-semibold text-right">Gain / Loss</th>
+                    <th class="pb-2.5 font-semibold text-right">Share</th>
+                  </tr>
+                </thead>
+                <tbody id="overviewBreakdownBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="space-y-6">
+            <div class="card p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-bold text-slate-900">Goals Snapshot</h2>
+                <button data-goto-tab="goals" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">Manage →</button>
+              </div>
+              <div id="overviewGoalsPreview" class="space-y-3"></div>
+            </div>
+
+            <div class="card p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-bold text-slate-900">Stock Alignment Alerts</h2>
+                <button data-goto-tab="align" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">Planner →</button>
+              </div>
+              <div id="overviewAlignmentAlerts" class="space-y-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Monthly Net Worth History</h2>
+              <p class="text-xs text-slate-500">Auto-recorded every month from your live Assets and Liabilities</p>
+            </div>
+            <span id="nwHistoryBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">0 mo recorded</span>
+          </div>
+          <div class="relative h-52 sm:h-56">
+            <canvas id="netWorthHistoryChart"></canvas>
+          </div>
+        </div>
+
+        <div id="backupReminderBanner" class="hidden rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-900">
+          <div id="backupReminderText" class="font-medium">No backup downloaded recently. Save an off-site copy of your portfolio.</div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" id="bannerBackupNowBtn" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold">Backup SQL + CSV</button>
+            <button type="button" id="bannerDismissBackupBtn" class="px-2 py-1 text-amber-700 hover:underline font-medium">Dismiss</button>
+          </div>
+        </div>
+
+        <div id="readinessAuditCard" class="card p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Protection &amp; Nominee Readiness Audit</h2>
+              <p class="text-xs text-slate-500">Emergency runway, nominee coverage, and family handover status</p>
+            </div>
+            <button type="button" id="overviewFamilyPdfBtn" class="flex items-center gap-1.5 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white px-3 py-1.5 rounded-lg transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+              Family Inventory PDF
+            </button>
+          </div>
+          <div id="readinessAuditGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
+          <div id="readinessMissingBox" class="hidden text-xs rounded-lg border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-amber-900"></div>
+        </div>
+      </section>
+
+      <!-- ==================== STOCKS TAB ==================== -->
+      <section id="tab-stocks" class="tab-panel hidden space-y-6">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="stocksKpis"></div>
+
+        <div class="space-y-6">
+          <div class="card p-5 flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[200px]">
+                <div class="relative flex-1 min-w-[160px] max-w-xs">
+                  <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                  <input id="stockSearch" type="text" placeholder="Search symbol or company..." class="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <select id="stockSectorFilter" class="text-xs border border-slate-200 rounded-lg px-2.5 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="ALL">All Sectors</option>
+                </select>
+                <select id="stockSignalFilter" class="text-xs border border-slate-200 rounded-lg px-2.5 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="ALL">All Signals</option>
+                  <option value="BUY">Buy / Underweight</option>
+                  <option value="HOLD">Hold / Aligned</option>
+                  <option value="SELL">Trim / Overweight</option>
+                </select>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+<button type="button" class="js-refresh-live-prices flex items-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold px-3 py-2 rounded-lg transition-colors" title="Fetch latest NSE/BSE prices &amp; AMFI NAVs">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 pointer-events-none"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+                  <span class="js-refresh-label">Refresh Prices</span>
+                </button>
+                                <button id="importGrowwStocksBtn" type="button" class="flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold px-3 py-2 rounded-lg transition-colors">
+                  <i data-lucide="upload" class="w-3.5 h-3.5"></i> Groww CSV
+                </button>
+                <button data-open-modal="stock" class="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Stock
+                </button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead>
+                  <tr class="text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                    <th class="pb-2.5 pr-3 font-semibold">Stock</th>
+                    <th class="pb-2.5 px-2 font-semibold text-right">Qty</th>
+                    <th class="pb-2.5 px-2 font-semibold text-right">Avg Price</th>
+                    <th class="pb-2.5 px-2 font-semibold text-right">LTP</th>
+                    <th class="pb-2.5 px-2 font-semibold text-right">Value</th>
+                    <th class="pb-2.5 px-2 font-semibold text-right">P&L</th>
+                    <th class="pb-2.5 px-2 font-semibold text-right">Wt / Tgt</th>
+                    <th class="pb-2.5 px-2 font-semibold text-center">Signal</th>
+                    <th class="pb-2.5 pl-2 font-semibold text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="stocksTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card p-5 flex flex-col">
+            <h2 class="text-sm font-bold text-slate-900">Sector Exposure</h2>
+            <p class="text-xs text-slate-500 mb-4">Share of your equity stock portfolio</p>
+            <div class="relative h-80 w-full">
+              <canvas id="sectorBarChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== MUTUAL FUNDS TAB ==================== -->
+      <section id="tab-mf" class="tab-panel hidden space-y-6">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="mfKpis"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="card p-5 lg:col-span-2">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="mfCategoryFilter" class="text-xs border border-slate-200 rounded-lg px-2.5 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-violet-500">
+                  <option value="ALL">All Categories</option>
+                  <option value="Equity">Equity</option>
+                  <option value="Index">Index</option>
+                  <option value="ELSS">ELSS (Tax Saver)</option>
+                  <option value="Hybrid">Hybrid</option>
+                  <option value="Debt">Debt</option>
+                </select>
+                <span class="text-xs text-slate-500" id="mfCountLabel">0 funds</span>
+              </div>
+<div class="flex items-center gap-2 shrink-0">
+                <button type="button" class="js-refresh-live-prices flex items-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold px-3 py-2 rounded-lg transition-colors" title="Fetch latest NSE/BSE prices &amp; AMFI NAVs">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 pointer-events-none"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+                  <span class="js-refresh-label">Refresh Prices</span>
+                </button>
+                <button data-open-modal="mf" class="flex items-center gap-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Mutual Fund
+                </button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead>
+                  <tr class="text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                    <th class="pb-2.5 pr-3 font-semibold">Fund Name</th>
+                    <th class="pb-2.5 px-2 font-semibold">Category</th>
+                    <th class="pb-2.5 px-2 font-semibold text-right">Units</th>
+                    <th class="pb-2.5 px-2 font-semibold text-right">NAV (Avg / Cur)</th>
+                    <th class="pb-2.5 px-2 font-semibold text-right">Value</th>
+                    <th class="pb-2.5 px-2 font-semibold text-right">P&L</th>
+                    <th class="pb-2.5 px-2 font-semibold text-right">Plan / Amount</th>
+                    <th class="pb-2.5 pl-2 font-semibold text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="mfTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="space-y-6">
+            <div class="card p-5">
+              <h2 class="text-sm font-bold text-slate-900">Category Split</h2>
+              <p class="text-xs text-slate-500 mb-3">Equity vs Index vs Debt</p>
+              <div class="relative h-48">
+                <canvas id="mfCategoryChart"></canvas>
+              </div>
+            </div>
+
+            <div class="card p-5 space-y-4">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">SIP Step-Up Calculator</h2>
+                <p class="text-xs text-slate-500">Simulate your mutual fund wealth</p>
+              </div>
+              <div class="space-y-3 text-xs">
+                <div>
+                  <div class="flex justify-between font-medium mb-1">
+                    <span class="text-slate-600">Monthly SIP</span>
+                    <span class="text-slate-900 tabular-nums" id="sipCalcMonthlyVal">₹25,000</span>
+                  </div>
+                  <input id="sipCalcMonthly" type="range" min="2000" max="150000" step="1000" value="25000" class="w-full accent-violet-600" />
+                </div>
+                <div>
+                  <div class="flex justify-between font-medium mb-1">
+                    <span class="text-slate-600">Expected Return (p.a.)</span>
+                    <span class="text-slate-900 tabular-nums" id="sipCalcRateVal">12%</span>
+                  </div>
+                  <input id="sipCalcRate" type="range" min="6" max="18" step="0.5" value="12" class="w-full accent-violet-600" />
+                </div>
+                <div>
+                  <div class="flex justify-between font-medium mb-1">
+                    <span class="text-slate-600">Horizon</span>
+                    <span class="text-slate-900 tabular-nums" id="sipCalcYearsVal">10 yrs</span>
+                  </div>
+                  <input id="sipCalcYears" type="range" min="1" max="30" step="1" value="10" class="w-full accent-violet-600" />
+                </div>
+              </div>
+              <div class="bg-violet-50 border border-violet-100 rounded-lg p-3 space-y-1">
+                <div class="flex justify-between text-xs text-violet-700">
+                  <span>Total Invested</span>
+                  <span class="font-semibold tabular-nums" id="sipCalcInvested">₹0</span>
+                </div>
+                <div class="flex justify-between text-xs text-violet-700">
+                  <span>Est. Wealth Gain</span>
+                  <span class="font-semibold tabular-nums" id="sipCalcGain">₹0</span>
+                </div>
+                <div class="flex justify-between text-sm font-bold text-violet-900 pt-1 border-t border-violet-200/70">
+                  <span>Projected Corpus</span>
+                  <span class="tabular-nums" id="sipCalcTotal">₹0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ACCOUNTS & FLEXIBLE ASSETS TAB ==================== -->
+      <section id="tab-assets" class="tab-panel hidden space-y-6">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="assetsKpis"></div>
+
+        <div class="card p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-1.5" id="assetTypePills"></div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="addCustomTypeBtn" class="flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-2 rounded-lg transition-colors">
+                <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i> + Custom Category
+              </button>
+              <button data-open-modal="asset" class="flex items-center gap-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Account / Asset
+              </button>
+            </div>
+          </div>
+
+          <p class="text-xs text-slate-500">Add PF, EPF, PPF, NPS, Fixed Deposits, multiple Bank Accounts (Salary, Savings, Joint), Emergency Funds, Gold, Bonds, Real Estate, or any custom investment type.</p>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                  <th class="pb-2.5 pr-3 font-semibold">Account / Instrument</th>
+                  <th class="pb-2.5 px-2 font-semibold">Category</th>
+                  <th class="pb-2.5 px-2 font-semibold text-right">Invested / Principal</th>
+                  <th class="pb-2.5 px-2 font-semibold text-right">Current Value</th>
+                  <th class="pb-2.5 px-2 font-semibold text-right">Rate (p.a.)</th>
+                  <th class="pb-2.5 px-2 font-semibold">Maturity / Tag</th>
+                  <th class="pb-2.5 px-2 font-semibold text-right">Est. Maturity</th>
+                  <th class="pb-2.5 pl-2 font-semibold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="assetsTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== INCOME DISTRIBUTION & STRATEGY TAB ==================== -->
+      <section id="tab-income" class="tab-panel hidden space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="incomeKpis"></div>
+
+        <div class="card p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Income Distribution & Strategy Timeline</h2>
+              <p class="text-xs text-slate-500">Set your monthly income and schedule flexible Expense / Save / Invest strategies starting from any month (e.g., Jan 2027).</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
+                <span class="text-[11px] font-semibold text-slate-500">Simulate Month:</span>
+                <input id="incomeSimMonth" type="month" value="2027-01" class="text-xs font-bold text-slate-900 bg-transparent focus:outline-none" />
+              </div>
+              <button id="addStrategyBtn" class="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add / Schedule Strategy
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick Strategy Presets (matched to Investment.xlsx Financial Planning) -->
+          <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+            <span class="text-[11px] font-semibold text-slate-500 mr-1">Your Excel Presets:</span>
+            <button data-preset="40,30,30,Ideal (40/30/30)" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition-colors">Ideal 40/30/30</button>
+            <button data-preset="40,35,25,Safety (40/35/25)" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-700 transition-colors">Safety 40/35/25</button>
+            <button data-preset="40,25,35,Best (40/25/35)" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition-colors">Best 40/25/35</button>
+            <button data-preset="40,20,40,Risky (40/20/40)" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 transition-colors">Risky 40/20/40</button>
+            <button data-preset="40,40,20,Conservative (40/40/20)" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-700 transition-colors">Conservative 40/40/20</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Active Strategy Doughnut -->
+          <div class="card p-5 flex flex-col">
+            <div class="flex items-center justify-between mb-2">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Active Split</h3>
+                <p class="text-xs text-slate-500" id="activeStrategySubtitle">Strategy for 2027-01</p>
+              </div>
+              <span id="activeStrategyBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">Active</span>
+            </div>
+            <div class="relative h-52 flex-1">
+              <canvas id="incomeDonutChart"></canvas>
+            </div>
+            <div id="incomeActiveBreakdown" class="mt-3 space-y-2 text-xs border-t border-slate-100 pt-3"></div>
+          </div>
+
+          <!-- Strategy Alignment vs Actual SIPs & Savings -->
+          <div class="card p-5 lg:col-span-2 flex flex-col space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Alignment Check: Strategy vs. Your Actual Plan</h3>
+                <p class="text-xs text-slate-500">Automatically compares your scheduled strategy against active MF SIPs & Goal monthly plans</p>
+              </div>
+              <span id="incomeAlignStatusBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700">Aligned</span>
+            </div>
+            <div id="incomeAlignmentCards" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+            <div class="relative h-52 flex-1">
+              <canvas id="incomeTimelineChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scheduled Strategies Table -->
+        <div class="card p-5 space-y-3">
+          <h3 class="text-sm font-bold text-slate-900">Scheduled Strategies Timeline</h3>
+          <p class="text-xs text-slate-500">When your salary grows or priorities shift, schedule a new strategy from a future month—FolioSync automatically aligns targets from that date onward.</p>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                  <th class="pb-2.5 pr-3 font-semibold">Effective From</th>
+                  <th class="pb-2.5 px-2 font-semibold">Strategy Name</th>
+                  <th class="pb-2.5 px-2 font-semibold text-right">Monthly Income</th>
+                  <th class="pb-2.5 px-2 font-semibold text-right">Expense %</th>
+                  <th class="pb-2.5 px-2 font-semibold text-right">Save %</th>
+                  <th class="pb-2.5 px-2 font-semibold text-right">Invest %</th>
+                  <th class="pb-2.5 px-2 font-semibold text-right">Invest Target (₹/mo)</th>
+                  <th class="pb-2.5 pl-2 font-semibold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="strategiesTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+            <!-- ==================== GOALS PLANNER TAB ==================== -->
+      <section id="tab-goals" class="tab-panel hidden space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" id="goalsKpis"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Your Financial Goals</h2>
+            <p class="text-xs text-slate-500">Link goals to your investments (Emergency Fund, PF/EPF/PPF/NPS, Mutual Funds, Stocks, or FD) to track progress automatically.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <label class="flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 cursor-pointer select-none">
+              <input id="goalInflationToggle" type="checkbox" class="accent-indigo-600" />
+              <span>Inflation-adjusted</span>
+            </label>
+            <div class="flex items-center gap-1 text-xs text-slate-600 bg-white border border-slate-200 rounded-lg px-2 py-1">
+              <input id="goalInflationRate" type="number" min="0" max="20" step="0.5" value="6" class="w-11 text-right font-semibold text-slate-900 focus:outline-none tabular-nums" />
+              <span>% p.a.</span>
+            </div>
+            <button id="addGoalBtn" class="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Goal
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5" id="goalsCardsGrid"></div>
+
+        <div class="card p-5">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">Goal Funding Comparison</h3>
+          <div class="relative h-64">
+            <canvas id="goalsBarChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== YEAR-WISE & MONTH-WISE INVESTMENT SPLIT TAB ==================== -->
+      <section id="tab-yearly" class="tab-panel hidden space-y-6">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="yearlyKpis"></div>
+
+        <div class="card p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
+              <input id="autoExtractToggle" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded" />
+              Auto-extract from Journal & Portfolio Accounts
+            </label>
+            <span id="yearlySourceBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">Auto + Optional Manual</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg" id="yearlyChartModeBtns">
+              <button data-ymode="years" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm">By Year</button>
+              <button data-ymode="months" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600">By Month</button>
+            </div>
+            <select id="yearlyFocusYearSelect" class="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 hidden"></select>
+            <button id="logContributionBtn" type="button" class="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 pointer-events-none"><path d="M12 5v14"/><path d="M5 12h14"/></svg> Log Contribution
+            </button>
+            <button id="addMonthlyManualBtn" class="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors">
+              <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i> + Log Month / Override
+            </button>
+            <button id="addYearRowBtn" class="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Year
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="card p-5 lg:col-span-2 flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900" id="yearlyChartTitle">Year-Wise Contribution Breakdown</h2>
+                <p class="text-xs text-slate-500" id="yearlyChartSubtitle">Automatically gathered from your Journal trades, SIPs & Account start dates (plus optional manual adjustments)</p>
+              </div>
+            </div>
+            <div class="relative h-72 flex-1">
+              <canvas id="yearlyStackedChart"></canvas>
+            </div>
+          </div>
+
+          <div class="card p-5 flex flex-col">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">Allocation Mix</h2>
+                <p class="text-xs text-slate-500">Select a year to inspect split</p>
+              </div>
+              <select id="yearlyMixSelect" class="text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="ALL">All Years</option>
+              </select>
+            </div>
+            <div class="relative h-56 flex-1">
+              <canvas id="yearlyMixDonut"></canvas>
+            </div>
+            <div id="yearlyMixLegend" class="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs"></div>
+          </div>
+        </div>
+
+        <div class="card p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Year-Wise & Expandable Month-Wise Ledger (₹)</h3>
+              <p class="text-xs text-slate-500">Click any year row (▸) to expand all 12 months (Jan–Dec) and see exact monthly investments per bucket.</p>
+            </div>
+            <button id="exportYearlyCsvBtn" class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 px-3 py-1.5 rounded-lg transition-colors">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Export Yearly & Monthly CSV
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                  <th class="pb-2.5 pr-2 font-semibold">Year / Month</th>
+                  <th class="pb-2.5 px-1.5 font-semibold text-right">MF (Lump)</th>
+                  <th class="pb-2.5 px-1.5 font-semibold text-right">Stocks</th>
+                  <th class="pb-2.5 px-1.5 font-semibold text-right">SIP</th>
+                  <th class="pb-2.5 px-1.5 font-semibold text-right">FD</th>
+                  <th class="pb-2.5 px-1.5 font-semibold text-right">Emergency</th>
+                  <th class="pb-2.5 px-1.5 font-semibold text-right">PF/EPF/NPS</th>
+                  <th class="pb-2.5 px-1.5 font-semibold text-right">Bank</th>
+                  <th class="pb-2.5 px-2 font-semibold text-right">Total</th>
+                  <th class="pb-2.5 px-2 font-semibold text-right">YoY</th>
+                  <th class="pb-2.5 pl-2 font-semibold text-right w-14">Action</th>
+                </tr>
+              </thead>
+              <tbody id="yearlyTableBody" class="divide-y divide-slate-100"></tbody>
+              <tfoot id="yearlyTableFoot" class="border-t-2 border-slate-200 bg-slate-50 font-bold text-slate-900"></tfoot>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== BUY / SELL ALIGNMENT TAB ==================== -->
+      <section id="tab-align" class="tab-panel hidden space-y-6">
+        <div class="card p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Stock Buy / Sell Alignment Planner</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Set target weight % for each stock. Add fresh cash to see exact buy orders, or leave at ₹0 to rebalance using buys & sells.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="alignNormalizeBtn" class="text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-3 py-2 rounded-lg transition-colors">Auto-Normalize to 100%</button>
+              <button id="alignEqualBtn" class="text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-lg transition-colors">Equal Weight</button>
+              <button id="alignExecuteBtn" class="text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5">
+                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Apply Suggested Trades
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
+            <div class="bg-slate-50 rounded-xl p-3.5">
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Fresh Cash to Deploy (₹)</label>
+              <input id="alignNewCash" type="number" min="0" step="1000" value="50000" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div class="bg-slate-50 rounded-xl p-3.5">
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Drift Tolerance (±%)</label>
+              <input id="alignTolerance" type="number" min="0.5" max="10" step="0.5" value="2" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div class="bg-slate-50 rounded-xl p-3.5 flex flex-col justify-center">
+              <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Target Weight Total</div>
+              <div class="flex items-center gap-2 mt-1">
+                <span id="alignTotalWeightVal" class="text-xl font-bold tabular-nums text-emerald-600">100.0%</span>
+                <span id="alignWeightHint" class="text-xs font-medium text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">Balanced</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-6">
+          <div class="card p-4 sm:p-5">
+            <h3 class="text-sm font-bold text-slate-900 mb-3">Recommended Buy / Sell Orders</h3>
+            <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                  <th class="pb-2.5 pr-2 font-semibold">Stock</th>
+                  <th class="pb-2.5 px-2 font-semibold text-right">Current %</th>
+                  <th class="pb-2.5 px-2 font-semibold text-center w-24">Target %</th>
+                  <th class="pb-2.5 px-2 font-semibold text-right">Drift</th>
+                  <th class="pb-2.5 px-2 font-semibold text-center">Action</th>
+                  <th class="pb-2.5 px-2 font-semibold text-right">Shares</th>
+                  <th class="pb-2.5 pl-2 font-semibold text-right">Order Value</th>
+                </tr>
+              </thead>
+              <tbody id="alignTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+            </div>
+          </div>
+
+          <div class="card p-5 flex flex-col">
+            <h3 class="text-sm font-bold text-slate-900">Current vs. Target %</h3>
+            <p class="text-xs text-slate-500 mb-3">Spot overweight & underweight positions</p>
+            <div class="relative h-80 w-full">
+              <canvas id="alignBarChart"></canvas>
+            </div>
+            <div id="alignSummaryFooter" class="mt-4 pt-3 border-t border-slate-100 text-xs space-y-1"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== INSURANCE POLICIES TAB (from Investment.xlsx) ==================== -->
+      <section id="tab-insurance" class="tab-panel hidden space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" id="insKpis"></div>
+
+        <div class="card p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Insurance Policy Register</h2>
+              <p class="text-xs text-slate-500">Track Health, Term Life, Accidental & Critical Illness policies. Health premiums auto-sync into Section 80D inside Income Tax.</p>
+            </div>
+            <button id="addInsBtn" class="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Policy
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                  <th class="pb-2.5 pr-3 font-semibold">Policy Name & No.</th>
+                  <th class="pb-2.5 px-2 font-semibold">Type</th>
+                  <th class="pb-2.5 px-2 font-semibold">Holder / Member</th>
+                  <th class="pb-2.5 px-2 font-semibold">Purchase Date</th>
+                  <th class="pb-2.5 px-2 font-semibold text-right">Monthly (₹)</th>
+                  <th class="pb-2.5 px-2 font-semibold text-right">Annual (₹)</th>
+                  <th class="pb-2.5 pl-2 font-semibold text-right">Act</th>
+                </tr>
+              </thead>
+              <tbody id="insTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== LIABILITIES & LOANS TAB ==================== -->
+      <section id="tab-liabilities" class="tab-panel hidden space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="liabKpis"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="card p-5 lg:col-span-2 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">Active Loans & Liabilities</h2>
+                <p class="text-xs text-slate-500">Track Education Loans (Sec 80E), Home Loans (24b), Car Loans & Credit Cards. Interest auto-syncs to Income Tax.</p>
+              </div>
+              <button id="addLiabBtn" class="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Loan / Liability
+              </button>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5" id="liabTypePills"></div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead>
+                  <tr class="text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                    <th class="pb-2.5 pr-3 font-semibold">Loan & Lender</th>
+                    <th class="pb-2.5 px-2 font-semibold">Type / Tax</th>
+                    <th class="pb-2.5 px-2 font-semibold text-right">Outstanding</th>
+                    <th class="pb-2.5 px-2 font-semibold text-right">Rate (p.a.)</th>
+                    <th class="pb-2.5 px-2 font-semibold text-right">Monthly EMI</th>
+                    <th class="pb-2.5 px-2 font-semibold text-right">Est. Annual Int.</th>
+                    <th class="pb-2.5 px-2 font-semibold text-right">Paid Off</th>
+                    <th class="pb-2.5 pl-2 font-semibold text-right">Act</th>
+                  </tr>
+                </thead>
+                <tbody id="liabTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="space-y-6">
+            <div class="card p-5 flex flex-col">
+              <h3 class="text-sm font-bold text-slate-900">Debt Breakdown</h3>
+              <p class="text-xs text-slate-500 mb-3">Share by loan category</p>
+              <div class="relative h-52 flex-1">
+                <canvas id="liabDonutChart"></canvas>
+              </div>
+              <div id="liabLegend" class="mt-3 space-y-1.5 text-xs"></div>
+            </div>
+
+            <div class="card p-5 space-y-2.5">
+              <h3 class="text-sm font-bold text-slate-900">Assets vs. Liabilities</h3>
+              <div class="relative h-40">
+                <canvas id="netWorthBarChart"></canvas>
+              </div>
+              <div id="netWorthSummaryNote" class="text-[11px] text-slate-500 border-t border-slate-100 pt-2"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== INCOME TAX PLANNER TAB (FY 2026-27) ==================== -->
+      <section id="tab-tax" class="tab-panel hidden space-y-6">
+        <div id="taxHeroBanner" class="rounded-2xl p-5 sm:p-6 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-4 shadow-sm"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 space-y-5">
+            <div class="card p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h2 class="text-sm font-bold text-slate-900">Income & Interest Earned</h2>
+                  <p class="text-[11px] text-slate-500">Tax Year 2026-27 (AY 2027-28)</p>
+                </div>
+                <button id="taxAutoSyncBtn" class="flex items-center gap-1.5 text-[11px] font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1.5 rounded-lg transition-colors">
+                  <i data-lucide="refresh-cw" class="w-3 h-3"></i> Sync from Portfolio
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div class="sm:col-span-2">
+                  <label class="block font-semibold text-slate-700 mb-1">Gross Annual Salary / Pension (₹)</label>
+                  <input id="taxSalary" type="number" min="0" step="10000" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">FD Interest Earned (₹)</label>
+                  <input id="taxFdInterest" type="number" min="0" step="1000" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Savings Bank Interest (₹)</label>
+                  <input id="taxSavingsInterest" type="number" min="0" step="500" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Other / Bonus Income (₹)</label>
+                  <input id="taxOtherIncome" type="number" min="0" step="1000" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Age Category</label>
+                  <select id="taxAgeGroup" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="under60">Below 60 Years</option>
+                    <option value="senior">Senior (60–79 Yrs)</option>
+                    <option value="supersenior">Super Senior (80+ Yrs)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] bg-slate-50 border border-slate-200/70 rounded-lg px-3 py-2">
+                <span class="text-slate-600 font-medium">Standard Deduction (auto-applied)</span>
+                <span class="font-bold text-slate-900">New: ₹75,000 · Old: ₹50,000</span>
+              </div>
+            </div>
+
+            <div class="card p-5 space-y-3.5">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Old Regime Deductions</h3>
+                <p class="text-[11px] text-slate-500">Not allowed under New Regime, but key for comparing savings.</p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">80C / Sec 123 (max ₹1.5L)</label>
+                  <input id="taxDed80C" type="number" min="0" max="150000" step="5000" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">80CCD(1B) NPS (max ₹50k)</label>
+                  <input id="taxDedNps" type="number" min="0" max="50000" step="2000" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">80D Health Insurance (₹)</label>
+                  <input id="taxDed80D" type="number" min="0" max="100000" step="1000" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">80E / Sec 129 Edu Loan Int.</label>
+                  <input id="taxDed80E" type="number" min="0" step="1000" class="w-full border border-indigo-300 bg-indigo-50/30 rounded-lg px-3 py-2 tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <span class="text-[10px] text-indigo-600">No upper limit · auto-pulled</span>
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">24(b) Home Loan Int. (max ₹2L)</label>
+                  <input id="taxDed24b" type="number" min="0" max="200000" step="5000" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">HRA Exemption (₹)</label>
+                  <input id="taxDedHra" type="number" min="0" step="5000" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+              </div>
+              <div class="text-[11px] text-slate-500 bg-slate-50 rounded-lg px-3 py-2">
+                80TTA/80TTB interest deduction is computed automatically (<span class="font-semibold text-slate-700">₹10,000</span> savings int. for &lt;60 yrs; <span class="font-semibold text-slate-700">₹50,000</span> savings+FD int. for 60+).
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 space-y-5">
+            <div class="card p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900">Side-by-Side Tax Computation (FY 2026-27)</h3>
+                <span class="text-[11px] font-medium text-slate-500">Includes 87A Rebate, Marginal Relief & 4% Cess</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead>
+                    <tr class="text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                      <th class="pb-2.5 pr-3 font-semibold">Component</th>
+                      <th class="pb-2.5 px-3 font-semibold text-right">New Regime (Default)</th>
+                      <th class="pb-2.5 pl-3 font-semibold text-right">Old Regime (Optional)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="taxComparisonBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div class="card p-5">
+                <h3 class="text-sm font-bold text-slate-900">New vs. Old Regime Tax</h3>
+                <p class="text-[11px] text-slate-500 mb-3">Total annual tax payable (incl. cess)</p>
+                <div class="relative h-48">
+                  <canvas id="taxCompareChart"></canvas>
+                </div>
+              </div>
+              <div class="card p-5 flex flex-col justify-between space-y-3">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">FY 2026-27 New Regime Slabs</h3>
+                  <div class="mt-2.5 space-y-1.5 text-[11px] text-slate-600">
+                    <div class="flex justify-between"><span>Up to ₹4,00,000</span><span class="font-semibold text-slate-900">Nil</span></div>
+                    <div class="flex justify-between"><span>₹4,00,001 – ₹8,00,000</span><span class="font-semibold text-slate-900">5%</span></div>
+                    <div class="flex justify-between"><span>₹8,00,001 – ₹12,00,000</span><span class="font-semibold text-slate-900">10%</span></div>
+                    <div class="flex justify-between"><span>₹12,00,001 – ₹16,00,000</span><span class="font-semibold text-slate-900">15%</span></div>
+                    <div class="flex justify-between"><span>₹16,00,001 – ₹20,00,000</span><span class="font-semibold text-slate-900">20%</span></div>
+                    <div class="flex justify-between"><span>₹20,00,001 – ₹24,00,000</span><span class="font-semibold text-slate-900">25%</span></div>
+                    <div class="flex justify-between"><span>Above ₹24,00,000</span><span class="font-semibold text-slate-900">30%</span></div>
+                  </div>
+                </div>
+                <p class="text-[10px] text-slate-400 border-t border-slate-100 pt-2">Rebate u/s 87A (Sec 156) makes slab tax nil up to ₹12L taxable income (₹12.75L salary with ₹75k std deduction). Excludes special-rate capital gains (STCG/LTCG). Confirm final filing on incometax.gov.in.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== JOURNAL & CSV TAB ==================== -->
+      <section id="tab-journal" class="tab-panel hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="card p-5 lg:col-span-2 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">Transaction Journal</h2>
+                <p class="text-xs text-slate-500">Every buy, sell, SIP, and deposit logged automatically or manually</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="journalLogBtn" class="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3 py-2 rounded-lg transition-colors">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i> Log Trade
+                </button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead>
+                  <tr class="text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                    <th class="pb-2.5 pr-2 font-semibold">Date</th>
+                    <th class="pb-2.5 px-2 font-semibold">Action</th>
+                    <th class="pb-2.5 px-2 font-semibold">Asset</th>
+                    <th class="pb-2.5 px-2 font-semibold text-right">Qty</th>
+                    <th class="pb-2.5 px-2 font-semibold text-right">Price</th>
+                    <th class="pb-2.5 px-2 font-semibold text-right">Total</th>
+                    <th class="pb-2.5 pl-2 font-semibold">Notes</th>
+                  </tr>
+                </thead>
+                <tbody id="journalTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="space-y-6">
+            <div class="card p-5 space-y-3">
+              <div class="flex items-center gap-2 text-slate-900 font-bold text-sm">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
+                Full Backup &amp; CSV Recovery
+              </div>
+              <p class="text-xs text-slate-500">Export all dashboard sections in one unified CSV format for Excel backup or disaster recovery. Import the same CSV anytime to restore every tab.</p>
+              <div class="space-y-2 pt-1">
+                <button id="exportPortfolioCsvBtn" class="w-full flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold py-2.5 rounded-lg transition-colors">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i> Export Full Backup CSV
+                </button>
+                <button id="importFullBackupCsvBtn" class="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold py-2.5 rounded-lg transition-colors">
+                  <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import Full Backup CSV (Restore)
+                </button>
+                <button id="exportJournalCsvBtn" class="w-full flex items-center justify-center gap-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold py-2.5 rounded-lg transition-colors">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i> Export Trade Journal CSV
+                </button>
+                <button id="bundleBackupBtn" type="button" class="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold py-2 rounded-lg transition-colors">
+                  <i data-lucide="archive" class="w-3.5 h-3.5"></i> One-Click Backup (SQL + CSV)
+                </button>
+                <button id="journalFamilyPdfBtn" type="button" class="w-full flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold py-2 rounded-lg transition-colors">
+                  <i data-lucide="printer" class="w-3.5 h-3.5"></i> Family Inventory PDF
+                </button>
+                <button id="downloadTemplateCsvBtn" class="w-full flex items-center justify-center gap-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold py-2 rounded-lg transition-colors">
+                  <i data-lucide="file-down" class="w-3.5 h-3.5"></i> Download Stock Import Template
+                </button>
+                <div id="lastBackupStatus" class="text-[11px] text-slate-500 text-center pt-0.5"></div>
+              </div>
+              <p class="text-[11px] text-slate-400">Unified columns: Section, ID, Field1–Field11 (covers Stocks, MF, Assets, Goals, Income, Insurance, Loans, Tax, Yearly, Monthly &amp; Journal).</p>
+              <div class="pt-3 border-t border-slate-100">
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Import Stocks Only CSV</label>
+                <input id="importCsvInput" type="file" accept=".csv,text/csv" class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200" />
+                <p class="text-[11px] text-slate-400 mt-1.5">Columns: Symbol, Name, Sector, Qty, AvgPrice, CurrentPrice, TargetWeight</p>
+              </div>
+            </div>
+
+            <div class="card p-5 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <i data-lucide="database" class="w-4 h-4 text-indigo-600"></i>
+                  JSON Database &amp; Recovery
+                </h3>
+                <span id="dbStatusBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">v1.0.0</span>
+              </div>
+              <p class="text-xs text-slate-500">Persistent JSON database synced to browser storage with automatic safety snapshots before any reset or import.</p>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="exportJsonDbBtn" class="flex items-center justify-center gap-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg transition-colors">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i> Export JSON DB
+                </button>
+                <button id="importJsonDbBtn" class="flex items-center justify-center gap-1.5 text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 py-2 rounded-lg transition-colors">
+                  <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import JSON DB
+                </button>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="downloadSchemaBtn" class="flex items-center justify-center gap-1.5 text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 py-2 rounded-lg transition-colors">
+                  <i data-lucide="braces" class="w-3.5 h-3.5"></i> DB Schema
+                </button>
+                <button id="saveSnapshotBtn" class="flex items-center justify-center gap-1.5 text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 py-2 rounded-lg transition-colors">
+                  <i data-lucide="history" class="w-3.5 h-3.5"></i> Save Snapshot
+                </button>
+              </div>
+              <div id="snapshotHistoryBox" class="pt-2 border-t border-slate-100 space-y-1.5"></div>
+              <div class="flex gap-2 pt-2 border-t border-slate-100">
+                <button id="journalLoadSampleBtn" class="flex-1 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 rounded-lg transition-colors">Load Sample</button>
+                <button id="journalClearAllBtn" class="flex-1 text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 py-2 rounded-lg transition-colors">Clear All Data</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <input id="globalRestoreCsvInput" type="file" accept=".csv,text/csv" class="hidden" />
+  <input id="globalRestoreJsonInput" type="file" accept=".json,application/json" class="hidden" />
+  <input id="growwStockCsvInput" type="file" accept=".csv,text/csv" class="hidden" />
+
+  <!-- ==================== MODAL CONTAINER ==================== -->
+  <div id="modalOverlay" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+        <h3 id="modalTitle" class="text-base font-bold text-slate-900">Add Holding</h3>
+        <button id="modalCloseBtn" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="modalBody" class="p-5"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] space-y-2 pointer-events-none"></div>
+
+  <script src="/static/js/app.js?v=live2"></script>
+  <script src="/static/js/api.js?v=live2"></script>
+</body>
+</html>

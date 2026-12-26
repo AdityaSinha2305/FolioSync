@@ -1,0 +1,222 @@
+-- Standalone MySQL 8 DDL mirroring FolioSync Schema v1.1.0
+CREATE DATABASE IF NOT EXISTS foliosync CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE foliosync;
+
+CREATE TABLE IF NOT EXISTS users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(64) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS user_settings (
+  user_id INT PRIMARY KEY,
+  is_sample BOOLEAN NOT NULL DEFAULT FALSE,
+  compact_format BOOLEAN NOT NULL DEFAULT FALSE,
+  proj_years INT NOT NULL DEFAULT 5,
+  auto_extract_yearly BOOLEAN NOT NULL DEFAULT TRUE,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_settings_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS custom_asset_types (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  name VARCHAR(120) NOT NULL,
+  UNIQUE KEY uq_user_asset_type (user_id, name),
+  CONSTRAINT fk_cat_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS stocks (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  client_id VARCHAR(64) NOT NULL,
+  symbol VARCHAR(32) NOT NULL,
+  name VARCHAR(160) NOT NULL,
+  sector VARCHAR(80) NOT NULL DEFAULT 'Other',
+  qty DOUBLE NOT NULL DEFAULT 0,
+  avg_price DOUBLE NOT NULL DEFAULT 0,
+  current_price DOUBLE NOT NULL DEFAULT 0,
+  target_weight DOUBLE NOT NULL DEFAULT 0,
+  nominee VARCHAR(120) NOT NULL DEFAULT '',
+  INDEX idx_stocks_user (user_id),
+  CONSTRAINT fk_stocks_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS mutual_funds (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  client_id VARCHAR(64) NOT NULL,
+  name VARCHAR(200) NOT NULL,
+  amc VARCHAR(120) NOT NULL DEFAULT '',
+  category VARCHAR(64) NOT NULL DEFAULT 'Equity',
+  invest_type VARCHAR(32) NOT NULL DEFAULT 'SIP',
+  units DOUBLE NOT NULL DEFAULT 0,
+  avg_nav DOUBLE NOT NULL DEFAULT 0,
+  current_nav DOUBLE NOT NULL DEFAULT 0,
+  sip DOUBLE NOT NULL DEFAULT 0,
+  lumpsum DOUBLE NOT NULL DEFAULT 0,
+  start_date VARCHAR(16) NOT NULL DEFAULT '',
+  auto_estimate_sip BOOLEAN NOT NULL DEFAULT FALSE,
+  folio_no VARCHAR(80) NOT NULL DEFAULT '',
+  nominee VARCHAR(120) NOT NULL DEFAULT '',
+  scheme_code VARCHAR(32) NOT NULL DEFAULT '',
+  INDEX idx_mf_user (user_id),
+  CONSTRAINT fk_mf_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS other_assets (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  client_id VARCHAR(64) NOT NULL,
+  name VARCHAR(200) NOT NULL,
+  institution VARCHAR(160) NOT NULL DEFAULT '',
+  type VARCHAR(80) NOT NULL DEFAULT 'FD',
+  principal DOUBLE NOT NULL DEFAULT 0,
+  current_value DOUBLE NOT NULL DEFAULT 0,
+  rate DOUBLE NOT NULL DEFAULT 0,
+  start_date VARCHAR(16) NOT NULL DEFAULT '',
+  maturity_date VARCHAR(16) NOT NULL DEFAULT '',
+  tag VARCHAR(120) NOT NULL DEFAULT '',
+  folio_no VARCHAR(80) NOT NULL DEFAULT '',
+  nominee VARCHAR(120) NOT NULL DEFAULT '',
+  INDEX idx_assets_user (user_id),
+  CONSTRAINT fk_assets_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS goals (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  client_id VARCHAR(64) NOT NULL,
+  name VARCHAR(200) NOT NULL,
+  category VARCHAR(80) NOT NULL DEFAULT 'General',
+  target_amount DOUBLE NOT NULL DEFAULT 0,
+  current_amount DOUBLE NOT NULL DEFAULT 0,
+  linked_type VARCHAR(80) NOT NULL DEFAULT 'MANUAL',
+  monthly_contribution DOUBLE NOT NULL DEFAULT 0,
+  target_year INT NOT NULL,
+  expected_return DOUBLE NOT NULL DEFAULT 8.0,
+  INDEX idx_goals_user (user_id),
+  CONSTRAINT fk_goals_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS income_strategies (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  client_id VARCHAR(64) NOT NULL,
+  name VARCHAR(160) NOT NULL,
+  effective_from VARCHAR(10) NOT NULL,
+  monthly_income DOUBLE NOT NULL DEFAULT 0,
+  expense_pct DOUBLE NOT NULL DEFAULT 0,
+  save_pct DOUBLE NOT NULL DEFAULT 0,
+  invest_pct DOUBLE NOT NULL DEFAULT 0,
+  notes TEXT NOT NULL,
+  INDEX idx_inc_user (user_id),
+  CONSTRAINT fk_inc_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS insurances (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  client_id VARCHAR(64) NOT NULL,
+  name VARCHAR(200) NOT NULL,
+  type VARCHAR(80) NOT NULL DEFAULT 'Health Insurance',
+  policy_no VARCHAR(100) NOT NULL DEFAULT '',
+  holder VARCHAR(120) NOT NULL DEFAULT 'Self',
+  member VARCHAR(120) NOT NULL DEFAULT '',
+  purchase_date VARCHAR(16) NOT NULL DEFAULT '',
+  monthly_premium DOUBLE NOT NULL DEFAULT 0,
+  nominee VARCHAR(120) NOT NULL DEFAULT '',
+  INDEX idx_ins_user (user_id),
+  CONSTRAINT fk_ins_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS liabilities (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  client_id VARCHAR(64) NOT NULL,
+  name VARCHAR(200) NOT NULL,
+  lender VARCHAR(160) NOT NULL DEFAULT '',
+  type VARCHAR(80) NOT NULL DEFAULT 'Personal Loan',
+  principal DOUBLE NOT NULL DEFAULT 0,
+  outstanding DOUBLE NOT NULL DEFAULT 0,
+  rate DOUBLE NOT NULL DEFAULT 0,
+  emi DOUBLE NOT NULL DEFAULT 0,
+  remaining_months INT NOT NULL DEFAULT 0,
+  tax_tag VARCHAR(80) NOT NULL DEFAULT 'None',
+  INDEX idx_liab_user (user_id),
+  CONSTRAINT fk_liab_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS tax_profiles (
+  user_id INT PRIMARY KEY,
+  salary DOUBLE NOT NULL DEFAULT 0,
+  fd_interest DOUBLE NOT NULL DEFAULT 0,
+  savings_interest DOUBLE NOT NULL DEFAULT 0,
+  other_income DOUBLE NOT NULL DEFAULT 0,
+  age_group VARCHAR(16) NOT NULL DEFAULT 'under60',
+  ded_80c DOUBLE NOT NULL DEFAULT 0,
+  ded_nps DOUBLE NOT NULL DEFAULT 0,
+  ded_80d DOUBLE NOT NULL DEFAULT 0,
+  ded_80e DOUBLE NOT NULL DEFAULT 0,
+  ded_24b DOUBLE NOT NULL DEFAULT 0,
+  ded_hra DOUBLE NOT NULL DEFAULT 0,
+  CONSTRAINT fk_tax_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS yearly_data (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  year INT NOT NULL,
+  mf DOUBLE NOT NULL DEFAULT 0,
+  stocks DOUBLE NOT NULL DEFAULT 0,
+  sip DOUBLE NOT NULL DEFAULT 0,
+  fd DOUBLE NOT NULL DEFAULT 0,
+  emergency DOUBLE NOT NULL DEFAULT 0,
+  retirement DOUBLE NOT NULL DEFAULT 0,
+  other DOUBLE NOT NULL DEFAULT 0,
+  UNIQUE KEY uq_user_year (user_id, year),
+  CONSTRAINT fk_yearly_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS monthly_manual (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  ym VARCHAR(7) NOT NULL,
+  mf DOUBLE NOT NULL DEFAULT 0,
+  stocks DOUBLE NOT NULL DEFAULT 0,
+  sip DOUBLE NOT NULL DEFAULT 0,
+  fd DOUBLE NOT NULL DEFAULT 0,
+  emergency DOUBLE NOT NULL DEFAULT 0,
+  retirement DOUBLE NOT NULL DEFAULT 0,
+  other DOUBLE NOT NULL DEFAULT 0,
+  UNIQUE KEY uq_user_ym (user_id, ym),
+  CONSTRAINT fk_monthly_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS journal_entries (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  client_id VARCHAR(64) NOT NULL,
+  date VARCHAR(16) NOT NULL,
+  action VARCHAR(32) NOT NULL DEFAULT 'BUY',
+  asset VARCHAR(200) NOT NULL DEFAULT '',
+  qty DOUBLE NOT NULL DEFAULT 0,
+  price DOUBLE NOT NULL DEFAULT 0,
+  total DOUBLE NOT NULL DEFAULT 0,
+  notes TEXT NOT NULL,
+  INDEX idx_journal_user (user_id),
+  CONSTRAINT fk_journal_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS net_worth_history (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  ym VARCHAR(7) NOT NULL,
+  total_assets DOUBLE NOT NULL DEFAULT 0,
+  total_liabilities DOUBLE NOT NULL DEFAULT 0,
+  net_worth DOUBLE NOT NULL DEFAULT 0,
+  updated_at VARCHAR(40) NOT NULL DEFAULT '',
+  UNIQUE KEY uq_user_nw_ym (user_id, ym),
+  CONSTRAINT fk_nw_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);

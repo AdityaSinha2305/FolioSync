@@ -39,6 +39,23 @@ function setMysqlBadge(text, tone = 'ok') {
   el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${dot}"></span> ${escapeHtml(text)}`;
 }
 
+function formatApiError(data, fallback = 'Request failed') {
+  if (!data) return fallback;
+  if (typeof data.detail === 'string') return data.detail;
+  if (Array.isArray(data.detail)) {
+    return data.detail
+      .map(err => {
+        const field = Array.isArray(err.loc) ? err.loc[err.loc.length - 1] : '';
+        return field ? `${field}: ${err.msg}` : (err.msg || JSON.stringify(err));
+      })
+      .join(' | ');
+  }
+  if (typeof data.detail === 'object') {
+    return data.detail.msg || JSON.stringify(data.detail);
+  }
+  return fallback;
+}
+
 async function directApi(path, opts = {}) {
   const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
   const tok = getDirectToken();
@@ -46,7 +63,7 @@ async function directApi(path, opts = {}) {
   const res = await fetch(path, { ...opts, headers, cache: 'no-store' });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const err = new Error(data.detail || `HTTP ${res.status}`);
+    const err = new Error(formatApiError(data, `HTTP ${res.status}`));
     err.status = res.status;
     throw err;
   }

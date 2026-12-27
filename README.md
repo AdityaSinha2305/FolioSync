@@ -49,7 +49,7 @@ FolioSync is a full-stack personal wealth dashboard for tracking investments, fi
 │       ├── schemas.py        # Pydantic API models
 │       └── schema.sql        # MySQL 8 schema
 ├── static/
-│   ├── foliosync_dashboard.html
+│   ├── index.html
 │   ├── js/api.js             # API and synchronization logic
 │   ├── js/app.js             # Dashboard state and UI logic
 │   └── earning.png

@@ -8,92 +8,7 @@ const DEFAULT_ASSET_TYPES = ['FD', 'PF', 'EPF', 'PPF', 'NPS', 'Bank Account', 'E
 const RETIREMENT_TYPES = ['PF', 'EPF', 'PPF', 'NPS', 'PPF/EPF'];
 
 function getSampleState() {
-  return {
-    isSample: true,
-    compactFormat: false,
-    projYears: 5,
-    customAssetTypes: [],
-    stocks: [
-      { id: 'st1', symbol: 'HDFCBANK', name: 'HDFC Bank Ltd.', sector: 'Banking', qty: 65, avgPrice: 1580, currentPrice: 1745, targetWeight: 22 },
-      { id: 'st2', symbol: 'TCS', name: 'Tata Consultancy Services', sector: 'IT', qty: 24, avgPrice: 3620, currentPrice: 4120, targetWeight: 18 },
-      { id: 'st3', symbol: 'RELIANCE', name: 'Reliance Industries', sector: 'Energy', qty: 40, avgPrice: 1320, currentPrice: 1295, targetWeight: 18 },
-      { id: 'st4', symbol: 'INFY', name: 'Infosys Ltd.', sector: 'IT', qty: 50, avgPrice: 1490, currentPrice: 1885, targetWeight: 14 },
-      { id: 'st5', symbol: 'ITC', name: 'ITC Ltd.', sector: 'FMCG', qty: 180, avgPrice: 415, currentPrice: 478, targetWeight: 12 },
-      { id: 'st6', symbol: 'SUNPHARMA', name: 'Sun Pharma Ind.', sector: 'Pharma', qty: 35, avgPrice: 1420, currentPrice: 1810, targetWeight: 10 },
-      { id: 'st7', symbol: 'TATAMOTORS', name: 'Tata Motors Ltd.', sector: 'Auto', qty: 40, avgPrice: 890, currentPrice: 785, targetWeight: 6 }
-    ],
-    mutualFunds: [
-      { id: 'mf1', name: 'Parag Parikh Flexi Cap Direct', amc: 'PPFAS', category: 'Equity', units: 2850, avgNav: 64.5, currentNav: 82.4, sip: 12000 },
-      { id: 'mf2', name: 'UTI Nifty 50 Index Direct', amc: 'UTI', category: 'Index', units: 1240, avgNav: 138.0, currentNav: 164.2, sip: 8000 },
-      { id: 'mf3', name: 'HDFC Mid-Cap Opportunities', amc: 'HDFC', category: 'Equity', units: 760, avgNav: 142.0, currentNav: 188.5, sip: 5000 },
-      { id: 'mf4', name: 'Quant ELSS Tax Saver Direct', amc: 'Quant', category: 'ELSS', units: 310, avgNav: 335.0, currentNav: 378.0, sip: 5000 },
-      { id: 'mf5', name: 'ICICI Pru Short Term Debt', amc: 'ICICI', category: 'Debt', units: 1650, avgNav: 54.0, currentNav: 59.8, sip: 0 }
-    ],
-    otherAssets: [
-      { id: 'oa1', name: 'HDFC Bank FD (2-Yr Cumulative)', institution: 'HDFC Bank', type: 'FD', principal: 300000, currentValue: 322800, rate: 7.4, startDate: '2025-11-10', maturityDate: '2027-11-10', tag: 'Short-term' },
-      { id: 'oa2', name: 'SBI Amrit Kalash FD', institution: 'State Bank of India', type: 'FD', principal: 200000, currentValue: 214200, rate: 7.1, startDate: '2025-12-01', maturityDate: '2027-01-20', tag: 'High Yield' },
-      { id: 'oa3', name: 'Company EPF Account', institution: 'EPFO', type: 'EPF', principal: 420000, currentValue: 486000, rate: 8.25, startDate: '2020-07-01', maturityDate: '', tag: 'Retirement' },
-      { id: 'oa4', name: 'Public Provident Fund (PPF)', institution: 'India Post / SBI', type: 'PPF', principal: 350000, currentValue: 398500, rate: 7.1, startDate: '2021-04-01', maturityDate: '2036-03-31', tag: 'Tax-free' },
-      { id: 'oa5', name: 'NPS Tier-1 Account', institution: 'HDFC Pension', type: 'NPS', principal: 150000, currentValue: 184000, rate: 10.5, startDate: '2022-04-01', maturityDate: '', tag: '80CCD(1B)' },
-      { id: 'oa6', name: 'Emergency Fund (Liquid + Sweep)', institution: 'ICICI Bank', type: 'Emergency Fund', principal: 250000, currentValue: 262000, rate: 5.5, startDate: '', maturityDate: '', tag: '6 mo expenses' },
-      { id: 'oa7', name: 'Salary Savings Account', institution: 'HDFC Bank', type: 'Bank Account', principal: 85000, currentValue: 85000, rate: 3.5, startDate: '', maturityDate: '', tag: 'Primary' },
-      { id: 'oa8', name: 'Joint Household Bank Account', institution: 'Axis Bank', type: 'Bank Account', principal: 60000, currentValue: 60000, rate: 3.5, startDate: '', maturityDate: '', tag: 'Household' },
-      { id: 'oa9', name: 'Sovereign Gold Bond 2024', institution: 'RBI SGB', type: 'Gold / SGB', principal: 120000, currentValue: 162000, rate: 2.5, startDate: '2024-02-15', maturityDate: '2032-02-15', tag: 'Hedge' }
-    ],
-    goals: [
-      { id: 'g1', name: 'Emergency Fund (6 Months)', category: 'Emergency', targetAmount: 400000, currentAmount: 262000, linkedType: 'Emergency Fund', monthlyContribution: 10000, targetYear: 2028, expectedReturn: 5.5 },
-      { id: 'g2', name: 'Home Down Payment', category: 'House', targetAmount: 2500000, currentAmount: 537000, linkedType: 'FD', monthlyContribution: 25000, targetYear: 2031, expectedReturn: 9.0 },
-      { id: 'g3', name: 'Retirement Corpus', category: 'Retirement', targetAmount: 30000000, currentAmount: 1068500, linkedType: 'RETIREMENT', monthlyContribution: 20000, targetYear: 2050, expectedReturn: 10.0 },
-      { id: 'g4', name: 'Family International Trip', category: 'Travel', targetAmount: 350000, currentAmount: 110000, linkedType: 'MANUAL', monthlyContribution: 8000, targetYear: 2028, expectedReturn: 7.0 }
-    ],
-    autoExtractYearly: true,
-    incomeStrategies: [
-      { id: 'inc1', name: '2027 Kickoff (50/20/30)', effectiveFrom: '2027-01', monthlyIncome: 140000, expensePct: 50, savePct: 20, investPct: 30, notes: 'Balanced start with emergency buffer' },
-      { id: 'inc2', name: 'Mid-Year Step-Up (40/15/45)', effectiveFrom: '2027-07', monthlyIncome: 160000, expensePct: 40, savePct: 15, investPct: 45, notes: 'After appraisal — boost SIP & Stocks' }
-    ],
-    liabilities: [
-      { id: 'l1', name: 'M.Tech Education Loan', lender: 'SBI Scholar Loan', type: 'Education Loan', principal: 800000, outstanding: 540000, rate: 8.65, emi: 12500, remainingMonths: 52, taxTag: '80E / Sec 129' },
-      { id: 'l2', name: 'Car Loan (Compact SUV)', lender: 'HDFC Bank', type: 'Car Loan', principal: 650000, outstanding: 390000, rate: 8.9, emi: 13450, remainingMonths: 34, taxTag: 'None' }
-    ],
-    taxProfile: {
-      salary: 1680000,
-      fdInterest: 37000,
-      savingsInterest: 14500,
-      otherIncome: 0,
-      ageGroup: 'under60',
-      ded80C: 150000,
-      dedNps: 50000,
-      ded80D: 25000,
-      ded80E: 46710,
-      ded24b: 0,
-      dedHra: 120000
-    },
-    monthlyManual: {
-      '2025-03': { mf: 30000, stocks: 20000, sip: 20000, fd: 0, emergency: 10000, retirement: 14000, other: 0 },
-      '2026-06': { mf: 25000, stocks: 0, sip: 25000, fd: 0, emergency: 15000, retirement: 16000, other: 0 }
-    },
-    yearlyData: [
-      { year: 2024, mf: 60000, stocks: 120000, sip: 180000, fd: 100000, emergency: 50000, retirement: 144000, other: 30000 },
-      { year: 2025, mf: 30000, stocks: 150000, sip: 240000, fd: 300000, emergency: 60000, retirement: 168000, other: 0 },
-      { year: 2026, mf: 0, stocks: 0, sip: 0, fd: 0, emergency: 0, retirement: 0, other: 0 }
-    ],
-    journal: [
-      { id: 'j1', date: '2026-12-10', action: 'BUY', asset: 'HDFCBANK', qty: 15, price: 1710, total: 25650, notes: 'Aligned to banking target' },
-      { id: 'j2', date: '2026-12-05', action: 'SIP', asset: 'Parag Parikh Flexi Cap', qty: 145.6, price: 82.4, total: 12000, notes: 'Monthly auto SIP' },
-      { id: 'j3', date: '2026-12-05', action: 'SIP', asset: 'UTI Nifty 50 Index', qty: 48.7, price: 164.2, total: 8000, notes: 'Index SIP' },
-      { id: 'j4', date: '2026-12-02', action: 'PF', asset: 'Company EPF', qty: 1, price: 16000, total: 16000, notes: 'Monthly EPF contribution' },
-      { id: 'j5', date: '2026-11-22', action: 'SELL', asset: 'INFY', qty: 10, price: 1910, total: 19100, notes: 'Trimmed overweight IT position' },
-      { id: 'j6', date: '2026-11-12', action: 'DEPOSIT', asset: 'SBI Amrit Kalash FD', qty: 1, price: 200000, total: 200000, notes: 'FD booked at 7.1% p.a.' },
-      { id: 'j7', date: '2026-11-05', action: 'SIP', asset: 'All Active SIPs', qty: 1, price: 30000, total: 30000, notes: 'Nov monthly SIPs' },
-      { id: 'j8', date: '2026-10-18', action: 'MF', asset: 'Quant ELSS Tax Saver', qty: 80, price: 375, total: 30000, notes: 'Lump sum ELSS top-up' },
-      { id: 'j9', date: '2026-10-10', action: 'BUY', asset: 'RELIANCE', qty: 20, price: 1300, total: 26000, notes: 'Accumulated on dip' },
-      { id: 'j10', date: '2026-10-05', action: 'EMERGENCY', asset: 'Emergency Fund ICICI', qty: 1, price: 20000, total: 20000, notes: 'Emergency buffer transfer' },
-      { id: 'j11', date: '2026-09-05', action: 'SIP', asset: 'All Active SIPs', qty: 1, price: 30000, total: 30000, notes: 'Sep monthly SIPs' },
-      { id: 'j12', date: '2026-08-14', action: 'BUY', asset: 'TCS', qty: 6, price: 4050, total: 24300, notes: 'Core IT addition' },
-      { id: 'j13', date: '2026-07-05', action: 'PF', asset: 'PPF Contribution', qty: 1, price: 50000, total: 50000, notes: 'FY26-27 PPF tranche' }
-    ],
-    netWorthHistory: []
-  };
+  return getEmptyState();
 }
 
 function getEmptyState() {
@@ -112,6 +27,7 @@ function getEmptyState() {
     liabilities: [],
     taxProfile: { salary: 0, fdInterest: 0, savingsInterest: 0, otherIncome: 0, ageGroup: 'under60', ded80C: 0, dedNps: 0, ded80D: 0, ded80E: 0, ded24b: 0, dedHra: 0 },
     monthlyManual: {},
+    monthlyOverride: {},
     yearlyData: [{ year: new Date().getFullYear(), mf: 0, stocks: 0, sip: 0, fd: 0, emergency: 0, retirement: 0, other: 0 }],
     journal: [],
     netWorthHistory: []
@@ -142,6 +58,7 @@ function countStateRecords(st) {
     liabilities: (s.liabilities || []).length,
     yearlyData: (s.yearlyData || []).length,
     monthlyManual: Object.keys(s.monthlyManual || {}).length,
+    monthlyOverride: Object.keys(s.monthlyOverride || {}).length,
     journal: (s.journal || []).length,
     customAssetTypes: (s.customAssetTypes || []).length,
     netWorthHistory: (s.netWorthHistory || []).length
@@ -177,6 +94,7 @@ function buildDbEnvelope(st = state) {
       taxProfile: st.taxProfile || {},
       yearlyData: st.yearlyData || [],
       monthlyManual: st.monthlyManual || {},
+      monthlyOverride: st.monthlyOverride || {},
       journal: st.journal || [],
       netWorthHistory: st.netWorthHistory || []
     }
@@ -206,6 +124,7 @@ function unpackDbEnvelope(raw) {
     taxProfile: src.taxProfile && typeof src.taxProfile === 'object' ? { ...base.taxProfile, ...src.taxProfile } : base.taxProfile,
     yearlyData: Array.isArray(src.yearlyData) && src.yearlyData.length ? src.yearlyData : base.yearlyData,
     monthlyManual: src.monthlyManual && typeof src.monthlyManual === 'object' ? src.monthlyManual : {},
+    monthlyOverride: src.monthlyOverride && typeof src.monthlyOverride === 'object' ? src.monthlyOverride : {},
     journal: Array.isArray(src.journal) ? src.journal : [],
     netWorthHistory: Array.isArray(src.netWorthHistory) ? src.netWorthHistory : []
   };
@@ -774,6 +693,9 @@ function switchTab(tab) {
   const titleEl = document.getElementById('pageTitle');
   if (titleEl) titleEl.textContent = TAB_TITLES[tab] || 'FolioSync';
   renderAll();
+  if (tab === 'income') {
+    setTimeout(() => { try { renderIncome(); } catch (e) {} }, 0);
+  }
 }
 
 function updateBadges() {
@@ -998,8 +920,8 @@ function openFamilyInventoryPrint() {
 <body>
   <div style="display:flex;justify-content:space-between;align-items:center;">
     <div>
-      <h1>FolioSync — Family Financial Inventory</h1>
-      <div class="meta">Generated on ${escapeHtml(today)} · Strictly confidential · Contains no passwords, PINs, or login credentials</div>
+      <h1>FolioSync — Financial Inventory</h1>
+      <div class="meta">Generated on ${escapeHtml(today)}</div>
     </div>
     <button onclick="window.print()" style="padding:8px 14px;background:#0f172a;color:#fff;border:0;border-radius:6px;cursor:pointer;font-weight:600;">Print / Save PDF</button>
   </div>
@@ -1018,7 +940,6 @@ function openFamilyInventoryPrint() {
   <table><thead><tr><th>Policy</th><th>Type</th><th>Policy No.</th><th>Holder</th><th>Annual Premium</th><th>Nominee</th></tr></thead><tbody>${insRows}</tbody></table>
   <h2>Loans &amp; Liabilities</h2>
   <table><thead><tr><th>Loan</th><th>Lender</th><th>Type</th><th>Outstanding</th><th>EMI</th></tr></thead><tbody>${liabRows}</tbody></table>
-  <div class="note">Store printed or PDF copies securely (e.g. encrypted drive or family safe). Passwords, OTPs, and PINs are intentionally excluded from this document.</div>
 </body>
 </html>`;
   const w = window.open('', '_blank', 'width=960,height=720');
@@ -1169,24 +1090,32 @@ function renderOverview() {
 
   // Stock Alerts
   const alerts = [...calcAlignment(0, 2).rows].filter(r => r.signal !== 'HOLD').sort((a, b) => Math.abs(b.drift) - Math.abs(a.drift)).slice(0, 3);
-  // Render Monthly Net Worth History line chart
+  // Render Monthly Net Worth History line chart (always render at least current month point)
   recordMonthlyNetWorth();
-  const nwHist = (state.netWorthHistory || []).slice().sort((a, b) => String(a.ym).localeCompare(String(b.ym)));
+  const totalDebtNow = getTotalLiabilities();
+  const curNetWorthNow = Math.round((t.totalValue || 0) - totalDebtNow);
+  const curAssetsNow = Math.round(t.totalValue || 0);
+  const nowObj = new Date();
+  const curYmLabel = `${nowObj.getFullYear()}-${String(nowObj.getMonth() + 1).padStart(2, '0')}`;
+  let nwHist = (state.netWorthHistory || []).slice().sort((a, b) => String(a.ym).localeCompare(String(b.ym)));
+  if (!nwHist.length) {
+    nwHist = [{ ym: curYmLabel, totalAssets: curAssetsNow, totalLiabilities: Math.round(totalDebtNow), netWorth: curNetWorthNow }];
+  }
   const nwBadge = document.getElementById('nwHistoryBadge');
   if (nwBadge) nwBadge.textContent = `${nwHist.length} mo recorded`;
   renderChart('netWorthHistoryChart', {
     type: 'line',
     data: {
-      labels: nwHist.length ? nwHist.map(r => r.ym) : ['Current'],
+      labels: nwHist.map(r => r.ym),
       datasets: [
-        { label: 'Net Worth', data: nwHist.length ? nwHist.map(r => r.netWorth) : [t.totalValue - getTotalLiabilities()], borderColor: '#4f46e5', backgroundColor: 'rgba(79,70,229,0.08)', fill: true, tension: 0.35, pointRadius: nwHist.length > 1 ? 3 : 5 },
-        { label: 'Total Assets', data: nwHist.length ? nwHist.map(r => r.totalAssets) : [t.totalValue], borderColor: '#10b981', borderDash: [4, 4], tension: 0.35, pointRadius: 2 }
+        { label: 'Net Worth', data: nwHist.map(r => Number(r.netWorth) || 0), borderColor: '#4f46e5', backgroundColor: 'rgba(79,70,229,0.12)', fill: true, tension: 0.35, pointRadius: nwHist.length > 1 ? 3.5 : 6, pointHoverRadius: 7 },
+        { label: 'Total Assets', data: nwHist.map(r => Number(r.totalAssets) || 0), borderColor: '#10b981', borderDash: [4, 4], tension: 0.35, pointRadius: nwHist.length > 1 ? 2.5 : 5, pointHoverRadius: 6 }
       ]
     },
     options: {
       responsive: true, maintainAspectRatio: false,
       plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } }, tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${fmtINR(ctx.parsed.y)}` } } },
-      scales: { y: { ticks: { callback: v => fmtINRCompact(v) }, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } }
+      scales: { y: { beginAtZero: true, ticks: { callback: v => fmtINRCompact(v) }, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } }
     }
   });
 
@@ -1507,30 +1436,76 @@ function yearlyRowTotal(r) {
 // =========================================================================
 // RENDER: INCOME DISTRIBUTION & STRATEGY
 // =========================================================================
+function normalizeYmKey(val) {
+  const s = String(val || '').trim();
+  const m = /^(\d{4}-\d{2})/.exec(s);
+  return m ? m[1] : s;
+}
+
 function getActiveStrategy(ym) {
-  const sorted = [...(state.incomeStrategies || [])].sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
+  const targetYm = normalizeYmKey(ym);
+  const sorted = [...(state.incomeStrategies || [])]
+    .filter(st => st && typeof st === 'object')
+    .sort((a, b) => normalizeYmKey(a.effectiveFrom).localeCompare(normalizeYmKey(b.effectiveFrom)));
   if (!sorted.length) return null;
-  const applicable = sorted.filter(st => st.effectiveFrom <= ym);
-  return applicable.length ? applicable[applicable.length - 1] : null;
+  const applicable = sorted.filter(st => normalizeYmKey(st.effectiveFrom) <= targetYm);
+  return applicable.length ? applicable[applicable.length - 1] : sorted[sorted.length - 1];
+}
+
+function getMonthBucketTotals(ym) {
+  const normYm = normalizeYmKey(ym);
+  const yearNum = Number(String(normYm || '').slice(0, 4));
+  const breakdown = buildYearMonthBreakdown();
+  const yObj = breakdown.find(y => y.year === yearNum);
+  if (!yObj) return emptyBuckets();
+  const mObj = yObj.months.find(m => m.ym === normYm);
+  return mObj ? { ...emptyBuckets(), ...mObj.total } : emptyBuckets();
 }
 
 function getActualMonthInvestment(ym) {
-  const yearNum = Number(ym.slice(0, 4));
-  const breakdown = buildYearMonthBreakdown();
-  const yObj = breakdown.find(y => y.year === yearNum);
-  if (!yObj) return 0;
-  const mObj = yObj.months.find(m => m.ym === ym);
-  return mObj ? yearlyRowTotal(mObj.total) : 0;
-  refreshIcons();
+  const b = getMonthBucketTotals(ym);
+  return (Number(b.sip) || 0) + (Number(b.mf) || 0) + (Number(b.stocks) || 0) + (Number(b.fd) || 0);
+}
+
+function getActualMonthEmergency(ym) {
+  const b = getMonthBucketTotals(ym);
+  return (Number(b.emergency) || 0) + (Number(b.other) || 0);
 }
 
 function renderIncome() {
+  try { localStorage.removeItem('foliosync_strategies_cache_v1'); } catch (e) {}
+  if (!Array.isArray(state.incomeStrategies)) state.incomeStrategies = [];
+
   const simEl = document.getElementById('incomeSimMonth');
-  const simMonth = simEl ? (simEl.value || '2027-01') : '2027-01';
+  const _now = new Date();
+  const _defaultYm = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, '0')}`;
+  let simMonth = simEl ? (normalizeYmKey(simEl.value) || _defaultYm) : _defaultYm;
+  if (simEl && !simEl.value) {
+    simEl.value = simMonth;
+  }
+  if (simEl && !simEl.dataset.fsUserPicked) {
+    const strats = (state.incomeStrategies || []).filter(Boolean);
+    if (strats.length) {
+      const hasMatch = strats.some(st => normalizeYmKey(st.effectiveFrom) <= normalizeYmKey(simMonth));
+      if (!hasMatch) {
+        const latest = [...strats].sort((a, b) => normalizeYmKey(b.effectiveFrom).localeCompare(normalizeYmKey(a.effectiveFrom)))[0];
+        const latestYm = normalizeYmKey(latest.effectiveFrom);
+        if (/^\d{4}-\d{2}$/.test(latestYm)) {
+          simEl.value = latestYm;
+          simMonth = latestYm;
+        }
+      }
+    }
+  }
+  const _smParts = String(simMonth).split('-');
+  const _smLabel = (_smParts.length === 2 && MONTH_NAMES[Number(_smParts[1]) - 1])
+    ? `${MONTH_NAMES[Number(_smParts[1]) - 1]} ${_smParts[0]}`
+    : simMonth;
   const active = getActiveStrategy(simMonth);
   const t = calcTotals();
   const actualThisMonth = getActualMonthInvestment(simMonth);
 
+  const actualEmergencyThisMonth = getActualMonthEmergency(simMonth);
   const inc = active ? (Number(active.monthlyIncome) || 0) : 0;
   const expAmt = active ? inc * ((Number(active.expensePct) || 0) / 100) : 0;
   const saveAmt = active ? inc * ((Number(active.savePct) || 0) / 100) : 0;
@@ -1542,8 +1517,8 @@ function renderIncome() {
   document.getElementById('incomeKpis').innerHTML = `
     <div class="card p-4"><div class="text-[11px] font-semibold uppercase text-slate-500">Monthly Income (${simMonth})</div><div class="text-xl font-bold text-slate-900 mt-1 tabular-nums">${active ? fmtINR(inc) : '—'}</div><div class="text-[11px] text-slate-400 mt-0.5">${active ? escapeHtml(active.name) : 'No strategy scheduled yet'}</div></div>
     <div class="card p-4"><div class="text-[11px] font-semibold uppercase text-slate-500">Expense Budget (${active ? active.expensePct : 0}%)</div><div class="text-xl font-bold text-rose-600 mt-1 tabular-nums">${active ? fmtINR(expAmt) : '—'}</div></div>
-    <div class="card p-4"><div class="text-[11px] font-semibold uppercase text-slate-500">Save / Buffer (${active ? active.savePct : 0}%)</div><div class="text-xl font-bold text-amber-600 mt-1 tabular-nums">${active ? fmtINR(saveAmt) : '—'}</div></div>
-    <div class="card p-4"><div class="text-[11px] font-semibold uppercase text-slate-500">Invest Target (${active ? active.investPct : 0}%)</div><div class="text-xl font-bold text-emerald-600 mt-1 tabular-nums">${active ? fmtINR(invAmt) : '—'}</div><div class="text-[11px] text-slate-500 mt-0.5">Actual logged: <span class="font-semibold">${fmtINR(actualThisMonth)}</span></div></div>
+    <div class="card p-4"><div class="text-[11px] font-semibold uppercase text-slate-500">Save / Buffer (${active ? active.savePct : 0}%)</div><div class="text-xl font-bold text-amber-600 mt-1 tabular-nums">${active ? fmtINR(saveAmt) : '—'}</div><div class="text-[11px] text-slate-500 mt-0.5">Emergency+Bank (${_smLabel}): <span class="font-semibold">${fmtINR(actualEmergencyThisMonth)}</span></div></div>
+    <div class="card p-4"><div class="text-[11px] font-semibold uppercase text-slate-500">Invest Target (${active ? active.investPct : 0}%)</div><div class="text-xl font-bold text-emerald-600 mt-1 tabular-nums">${active ? fmtINR(invAmt) : '—'}</div><div class="text-[11px] text-slate-500 mt-0.5">SIP+MF+Stocks+FD (${_smLabel}): <span class="font-semibold">${fmtINR(actualThisMonth)}</span></div></div>
   `;
 
   document.getElementById('activeStrategySubtitle').textContent = active ? `${active.name} (from ${active.effectiveFrom})` : `No strategy covers ${simMonth}`;
@@ -1584,22 +1559,31 @@ function renderIncome() {
     statusBadge.textContent = `Exceeded by +${fmtINR(actualThisMonth - invAmt)}`;
   }
 
+  const _mB = getMonthBucketTotals(simMonth);
+  const _savePct = saveAmt > 0 ? Math.min(100, (actualEmergencyThisMonth / saveAmt) * 100) : 0;
+  const _invPct = invAmt > 0 ? Math.min(100, (actualThisMonth / invAmt) * 100) : 0;
   document.getElementById('incomeAlignmentCards').innerHTML = `
     <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
-      <div class="text-[11px] font-semibold text-slate-500 uppercase">Actual Logged (${simMonth}) vs Target</div>
-      <div class="text-lg font-bold text-slate-900 mt-1 tabular-nums">${fmtINR(actualThisMonth)} <span class="text-xs font-normal text-slate-500">/ ${active ? fmtINR(invAmt) : '—'}</span></div>
-      <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mt-2">
-        <div class="h-full rounded-full ${actualThisMonth >= invAmt && invAmt > 0 ? 'bg-emerald-600' : 'bg-indigo-600'}" style="width:${invAmt > 0 ? Math.min(100, (actualThisMonth / invAmt) * 100) : 0}%"></div>
+      <div class="flex items-center justify-between gap-2">
+        <div class="text-[11px] font-semibold text-slate-500 uppercase">Save / Emergency</div>
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">${escapeHtml(_smLabel)}</span>
       </div>
-      <div class="text-[11px] text-slate-500 mt-1.5">${actualThisMonth === 0 ? 'No trades/entries recorded for this month yet.' : invAmt === 0 ? 'No strategy target set for this month.' : actualThisMonth >= invAmt ? 'Target achieved for this month.' : `Remaining to invest: ${fmtINR(invAmt - actualThisMonth)}.`}</div>
+      <div class="text-lg font-bold text-slate-900 mt-1 tabular-nums">${fmtINR(actualEmergencyThisMonth)} <span class="text-xs font-normal text-slate-500">/ ${active ? fmtINR(saveAmt) : '—'}</span></div>
+      <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mt-2">
+        <div class="h-full rounded-full ${actualEmergencyThisMonth >= saveAmt && saveAmt > 0 ? 'bg-emerald-600' : 'bg-amber-500'}" style="width:${_savePct}%"></div>
+      </div>
+      <div class="text-[11px] text-slate-500 mt-1.5">Emergency: <span class="font-semibold text-slate-700">${fmtINR(_mB.emergency)}</span> · Bank: <span class="font-semibold text-slate-700">${fmtINR(_mB.other)}</span></div>
     </div>
     <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
-      <div class="text-[11px] font-semibold text-slate-500 uppercase">Committed SIPs (${fmtINR(activeSipTotal)}) & Goals (${fmtINR(goalsMonthly)})</div>
-      <div class="text-lg font-bold text-slate-900 mt-1 tabular-nums">${fmtINR(activeSipTotal)} <span class="text-xs font-normal text-slate-500">active SIP / mo</span></div>
-      <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mt-2">
-        <div class="h-full rounded-full bg-violet-600" style="width:${invAmt > 0 ? Math.min(100, (activeSipTotal / invAmt) * 100) : 0}%"></div>
+      <div class="flex items-center justify-between gap-2">
+        <div class="text-[11px] font-semibold text-slate-500 uppercase">Investment</div>
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">${escapeHtml(_smLabel)}</span>
       </div>
-      <div class="text-[11px] text-slate-500 mt-1.5">${!active ? 'Set a strategy effective date to compare.' : invAmt > activeSipTotal ? `${fmtINR(invAmt - activeSipTotal)}/mo headroom left for stocks/PPF.` : 'SIPs fully cover your invest target.'}</div>
+      <div class="text-lg font-bold text-slate-900 mt-1 tabular-nums">${fmtINR(actualThisMonth)} <span class="text-xs font-normal text-slate-500">/ ${active ? fmtINR(invAmt) : '—'}</span></div>
+      <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mt-2">
+        <div class="h-full rounded-full ${actualThisMonth >= invAmt && invAmt > 0 ? 'bg-emerald-600' : 'bg-indigo-600'}" style="width:${_invPct}%"></div>
+      </div>
+      <div class="text-[11px] text-slate-500 mt-1.5">SIP: <span class="font-semibold text-slate-700">${fmtINR(_mB.sip)}</span> · MF: <span class="font-semibold text-slate-700">${fmtINR(_mB.mf)}</span> · Stocks: <span class="font-semibold text-slate-700">${fmtINR(_mB.stocks)}</span> · FD: <span class="font-semibold text-slate-700">${fmtINR(_mB.fd)}</span></div>
     </div>
   `;
 
@@ -1660,13 +1644,70 @@ function renderIncome() {
     : `<tr><td colspan="8" class="py-6 text-center text-slate-400">No strategies scheduled yet. Click "+ Add / Schedule Strategy" to create one.</td></tr>`;
 }
 
+
+// Strict date/month validation (prevents 5-digit years like 20255 or invalid calendar dates)
+const FS_MIN_YEAR = 1990;
+const FS_MAX_YEAR = 2100;
+
+function isValidIsoDate(str) {
+  if (typeof str !== 'string') return false;
+  const s = str.trim();
+  const m = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.exec(s);
+  if (!m) return false;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  if (y < FS_MIN_YEAR || y > FS_MAX_YEAR) return false;
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  return dt.getUTCFullYear() === y && (dt.getUTCMonth() + 1) === mo && dt.getUTCDate() === d;
+}
+
+function isValidYearMonthStr(str) {
+  if (typeof str !== 'string') return false;
+  const s = str.trim();
+  const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(s);
+  if (!m) return false;
+  const y = Number(m[1]);
+  return y >= FS_MIN_YEAR && y <= FS_MAX_YEAR;
+}
+
+function requireValidDateInput(val, label = 'Date', required = false) {
+  const s = String(val || '').trim();
+  if (!s) {
+    if (required) {
+      toast(`${label} is required (YYYY-MM-DD, year ${FS_MIN_YEAR}-${FS_MAX_YEAR}).`, 'error');
+      return null;
+    }
+    return '';
+  }
+  if (!isValidIsoDate(s)) {
+    toast(`Invalid ${label}: "${s}". Use a valid 4-digit year (${FS_MIN_YEAR}-${FS_MAX_YEAR}).`, 'error');
+    return null;
+  }
+  return s;
+}
+
+function requireValidMonthInput(val, label = 'Month', required = false) {
+  const s = String(val || '').trim();
+  if (!s) {
+    if (required) {
+      toast(`${label} is required (YYYY-MM, year ${FS_MIN_YEAR}-${FS_MAX_YEAR}).`, 'error');
+      return null;
+    }
+    return '';
+  }
+  if (!isValidYearMonthStr(s)) {
+    toast(`Invalid ${label}: "${s}". Use a valid 4-digit year (${FS_MIN_YEAR}-${FS_MAX_YEAR}).`, 'error');
+    return null;
+  }
+  return s;
+}
+
 function openStrategyModal(existing = null) {
   const st = existing || { name: 'New Strategy', effectiveFrom: '2027-01', monthlyIncome: 140000, expensePct: 50, savePct: 20, investPct: 30, notes: '' };
   openModal(existing ? 'Edit Income Strategy' : 'Schedule Income Strategy', `
     <form id="strategyForm" class="space-y-3 text-xs">
       <div><label class="block font-semibold text-slate-700 mb-1">Strategy Name *</label><input name="name" required value="${escapeHtml(st.name)}" placeholder="e.g. 2027 Appraisal Plan" class="w-full border border-slate-300 rounded-lg px-3 py-2" /></div>
       <div class="grid grid-cols-2 gap-3">
-        <div><label class="block font-semibold text-slate-700 mb-1">Effective From Month *</label><input name="effectiveFrom" type="month" required value="${escapeHtml(st.effectiveFrom)}" class="w-full border border-slate-300 rounded-lg px-3 py-2" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Effective From Month *</label><input name="effectiveFrom" type="month" min="1990-01" max="2100-12" required value="${escapeHtml(st.effectiveFrom)}" class="w-full border border-slate-300 rounded-lg px-3 py-2" /></div>
         <div><label class="block font-semibold text-slate-700 mb-1">Monthly Income (₹) *</label><input name="monthlyIncome" type="number" required min="1000" step="any" value="${st.monthlyIncome}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
       </div>
       <div class="grid grid-cols-3 gap-2">
@@ -1685,19 +1726,21 @@ function openStrategyModal(existing = null) {
     document.getElementById('strategyForm').addEventListener('submit', e => {
       e.preventDefault();
       const fd = new FormData(e.target);
+      const effYm = requireValidMonthInput(fd.get('effectiveFrom'), 'Effective From Month', true);
+      if (!effYm) return;
       const ep = Number(fd.get('expensePct')) || 0, sp = Number(fd.get('savePct')) || 0, ip = Number(fd.get('investPct')) || 0;
       if (Math.abs((ep + sp + ip) - 100) > 0.5) {
         toast(`Percentages total ${ep + sp + ip}% — please adjust to equal 100%.`, 'error');
         return;
       }
       const isEdit = Boolean(existing && existing.id);
-      const item = { id: isEdit ? existing.id : genId('inc'), name: fd.get('name').trim(), effectiveFrom: fd.get('effectiveFrom'), monthlyIncome: Number(fd.get('monthlyIncome')), expensePct: ep, savePct: sp, investPct: ip, notes: fd.get('notes').trim() };
+      const item = { id: isEdit ? existing.id : genId('inc'), name: fd.get('name').trim(), effectiveFrom: effYm, monthlyIncome: Number(fd.get('monthlyIncome')), expensePct: ep, savePct: sp, investPct: ip, notes: fd.get('notes').trim() };
       if (isEdit) state.incomeStrategies = state.incomeStrategies.map(x => x.id === existing.id ? item : x);
       else { state.incomeStrategies.push(item); state.isSample = false; }
       const simEl = document.getElementById('incomeSimMonth');
-      if (simEl) simEl.value = item.effectiveFrom;
+      if (simEl) { simEl.value = item.effectiveFrom; simEl.dataset.fsUserPicked = '1'; }
       (isEdit ? crudUpdate('income-strategies', item.id, item) : crudCreate('income-strategies', item));
-      closeModal(); renderIncome(); toast(`${isEdit ? 'Updated' : 'Scheduled'} "${item.name}" from ${item.effectiveFrom}`);
+      closeModal(); renderAll(); toast(`${isEdit ? 'Updated' : 'Scheduled'} "${item.name}" from ${item.effectiveFrom}`);
     });
   });
 }
@@ -1720,6 +1763,45 @@ function classifyJournalEntry(j) {
   return null;
 }
 
+const MONTHLY_OVERRIDE_KEY = 'foliosync_monthly_override_v1';
+function loadLocalMonthlyOverrides() {
+  try {
+    const raw = localStorage.getItem(MONTHLY_OVERRIDE_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+  } catch (e) { return {}; }
+}
+function saveLocalMonthlyOverrides(map) {
+  try { localStorage.setItem(MONTHLY_OVERRIDE_KEY, JSON.stringify(map || {})); } catch (e) {}
+}
+
+
+const PF_CONTRIB_KEY = 'foliosync_pf_contrib_v1';
+function loadPfContribMap() {
+  try {
+    const raw = localStorage.getItem(PF_CONTRIB_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+  } catch (e) { return {}; }
+}
+function savePfContribMap(map) {
+  try { localStorage.setItem(PF_CONTRIB_KEY, JSON.stringify(map || {})); } catch (e) {}
+}
+function getPfContribMeta(assetId) {
+  const map = loadPfContribMap();
+  return (assetId && map[assetId]) ? map[assetId] : { monthlyPf: 0, autoEstimatePf: false, collectiveAmt: 0 };
+}
+function setPfContribMeta(assetId, meta) {
+  if (!assetId) return;
+  const map = loadPfContribMap();
+  map[assetId] = {
+    monthlyPf: Math.max(0, Number(meta.monthlyPf) || 0),
+    autoEstimatePf: Boolean(meta.autoEstimatePf),
+    collectiveAmt: Math.max(0, Number(meta.collectiveAmt) || 0)
+  };
+  savePfContribMap(map);
+}
+
 const HIDDEN_YEARS_KEY = 'foliosync_hidden_years_v1';
 function getHiddenYears() {
   try {
@@ -1739,6 +1821,15 @@ function unhideYearRow(y) {
 }
 
 function buildYearMonthBreakdown() {
+  if (!state.monthlyOverride || typeof state.monthlyOverride !== 'object') {
+    state.monthlyOverride = {};
+  }
+  const _localOv = loadLocalMonthlyOverrides();
+  Object.keys(_localOv).forEach(ym => {
+    if (!Object.prototype.hasOwnProperty.call(state.monthlyOverride, ym)) {
+      state.monthlyOverride[ym] = _localOv[ym];
+    }
+  });
   const autoMap = {}; // 'YYYY-MM' -> buckets
   const isValidYm = ym => typeof ym === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(ym);
   const isValidYear = y => Number.isInteger(y) && y >= 1990 && y <= 2100;
@@ -1779,8 +1870,32 @@ function buildYearMonthBreakdown() {
       if (typeLow === 'fd' || typeLow === 'fixed deposit') key = 'fd';
       else if (retTypesLower.includes(typeLow)) key = 'retirement';
       else if (typeLow === 'emergency fund' || typeLow === 'emergency') key = 'emergency';
-      const amt = Number(o.principal) > 0 ? Number(o.principal) : (Number(o.currentValue) || 0);
-      addVal(ym, key, amt);
+      const pfMeta = getPfContribMeta(o.id);
+      const isRet = retTypesLower.includes(typeLow);
+      if (isRet && (pfMeta.monthlyPf > 0 || pfMeta.collectiveAmt > 0)) {
+        // Optional collective / opening amount on startDate month
+        if (pfMeta.collectiveAmt > 0) {
+          addVal(ym, 'retirement', pfMeta.collectiveAmt);
+        }
+        // Auto-estimate monthly PF contribution from startDate through current month (skips months already logged in Journal)
+        if (pfMeta.autoEstimatePf && pfMeta.monthlyPf > 0 && o.startDate && o.startDate.length >= 7 && isValidYm(rawYm)) {
+          let [yy, mm] = rawYm.split('-').map(Number);
+          let steps = 0;
+          while (steps < 240) {
+            const iterYm = `${yy}-${String(mm).padStart(2, '0')}`;
+            if (iterYm > curYm) break;
+            if (!journalAssets.has(`${iterYm}_${nameLow}`)) {
+              addVal(iterYm, 'retirement', pfMeta.monthlyPf);
+            }
+            mm++;
+            if (mm > 12) { mm = 1; yy++; }
+            steps++;
+          }
+        }
+      } else {
+        const amt = Number(o.principal) > 0 ? Number(o.principal) : (Number(o.currentValue) || 0);
+        addVal(ym, key, amt);
+      }
     });
     // 3. Extract from Mutual Funds (Lump Sum on startDate/current month + optional SIP auto-estimation)
     const journalSipMonths = new Set(
@@ -1824,6 +1939,7 @@ function buildYearMonthBreakdown() {
   (state.yearlyData || []).forEach(r => { const y = Number(r.year); if (isValidYear(y)) yearsSet.add(y); });
   Object.keys(autoMap).forEach(ym => { if (isValidYm(ym)) yearsSet.add(Number(ym.slice(0, 4))); });
   Object.keys(state.monthlyManual || {}).forEach(ym => { if (isValidYm(ym)) yearsSet.add(Number(ym.slice(0, 4))); });
+  Object.keys(state.monthlyOverride || {}).forEach(ym => { if (isValidYm(ym)) yearsSet.add(Number(ym.slice(0, 4))); });
   if (!yearsSet.size && !getHiddenYears().has(new Date().getFullYear())) yearsSet.add(new Date().getFullYear());
 
   const hiddenYrs = getHiddenYears();
@@ -1838,21 +1954,29 @@ function buildYearMonthBreakdown() {
       const ym = `${year}-${String(m).padStart(2, '0')}`;
       const a = autoMap[ym] || emptyBuckets();
       const mn = (state.monthlyManual && state.monthlyManual[ym]) || emptyBuckets();
+      const ov = (state.monthlyOverride && Object.prototype.hasOwnProperty.call(state.monthlyOverride, ym)) ? state.monthlyOverride[ym] : null;
       const tot = emptyBuckets();
       YEARLY_KEYS.forEach(k => {
-        yAuto[k.key] += a[k.key] || 0;
-        yMan[k.key] += mn[k.key] || 0;
-        tot[k.key] = (a[k.key] || 0) + (mn[k.key] || 0);
+        if (ov) {
+          tot[k.key] = Number(ov[k.key]) || 0;
+          yMan[k.key] += tot[k.key];
+        } else {
+          yAuto[k.key] += a[k.key] || 0;
+          yMan[k.key] += mn[k.key] || 0;
+          tot[k.key] = (a[k.key] || 0) + (mn[k.key] || 0);
+        }
       });
-      months.push({ ym, monthName: MONTH_NAMES[m - 1], auto: a, manual: mn, total: tot });
+      months.push({ ym, monthName: MONTH_NAMES[m - 1], auto: ov ? emptyBuckets() : a, manual: mn, overridden: Boolean(ov), total: tot });
     }
 
-    // Combined year totals: merge per bucket so auto/manual data updates live without wiping imported yearly baselines in other buckets
+    // Combined year totals: merge per bucket so auto/manual data updates live without wiping imported yearly baselines in other buckets.
+    // If any month in this year was explicitly overridden, trust the monthly totals directly (including 0).
     const combined = emptyBuckets();
+    const hasOverrideInYear = months.some(m => m.overridden);
     const hasDetailed = YEARLY_KEYS.some(k => (yAuto[k.key] + yMan[k.key]) > 0);
     YEARLY_KEYS.forEach(k => {
       const detailedVal = (yAuto[k.key] || 0) + (yMan[k.key] || 0);
-      combined[k.key] = detailedVal > 0 ? detailedVal : (legacy ? (Number(legacy[k.key]) || 0) : 0);
+      combined[k.key] = (hasOverrideInYear || detailedVal > 0) ? detailedVal : (legacy ? (Number(legacy[k.key]) || 0) : 0);
     });
 
     return { year, months, combined, hasDetailed, autoSum: yearlyRowTotal(yAuto), manualSum: yearlyRowTotal(yMan) };
@@ -1862,19 +1986,50 @@ function buildYearMonthBreakdown() {
 
 
 function syncYearToMysql(targetYear = null) {
-  if (typeof crudUpsertKey !== 'function') return;
   const rows = buildYearMonthBreakdown();
   const list = targetYear ? rows.filter(r => r.year === Number(targetYear)) : rows;
   list.forEach(y => {
     if (!Number.isInteger(y.year) || y.year < 1990 || y.year > 2100) return;
     const payload = { year: y.year, ...emptyBuckets() };
     YEARLY_KEYS.forEach(k => { payload[k.key] = Math.round((Number(y.combined[k.key]) || 0) * 100) / 100; });
-    const existing = (state.yearlyData || []).find(r => Number(r.year) === y.year);
+    if (!Array.isArray(state.yearlyData)) state.yearlyData = [];
+    const existing = state.yearlyData.find(r => Number(r.year) === y.year);
     if (existing) Object.assign(existing, payload);
     else state.yearlyData.push(payload);
-    crudUpsertKey('yearly-data', y.year, payload);
+    if (typeof crudUpsertKey === 'function') crudUpsertKey('yearly-data', y.year, payload);
   });
   state.yearlyData.sort((a, b) => Number(a.year) - Number(b.year));
+}
+
+function applyContributionToMonthOverride(dateStr, kind, amount, opts = {}) {
+  const ym = String(dateStr || '').slice(0, 7);
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(ym)) return;
+  if (!state.monthlyOverride || !Object.prototype.hasOwnProperty.call(state.monthlyOverride, ym)) return;
+
+  const ov = { ...emptyBuckets(), ...state.monthlyOverride[ym] };
+  if (kind === 'STOCK_DEMAT') {
+    const bought = Math.max(0, Number(opts.bought) || 0);
+    const uninvested = Math.max(0, Number(opts.uninvested) || 0);
+    const logCash = Boolean(opts.logCash);
+    ov.stocks = (Number(ov.stocks) || 0) + bought;
+    if (logCash && uninvested > 0) {
+      ov.other = (Number(ov.other) || 0) + uninvested;
+    }
+  } else {
+    const bucketMap = {
+      PF: 'retirement',
+      EMERGENCY: 'emergency',
+      FD: 'fd',
+      BANK: 'other'
+    };
+    const bucketKey = bucketMap[kind] || 'other';
+    ov[bucketKey] = (Number(ov[bucketKey]) || 0) + (Math.max(0, Number(amount) || 0));
+  }
+
+  state.monthlyOverride[ym] = ov;
+  if (typeof saveLocalMonthlyOverrides === 'function') {
+    saveLocalMonthlyOverrides(state.monthlyOverride);
+  }
 }
 
 function openContributionModal() {
@@ -1907,7 +2062,7 @@ function openContributionModal() {
         </div>
         <div>
           <label class="block font-semibold text-slate-700 mb-1">Date *</label>
-          <input name="date" type="date" required value="${today}" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+          <input name="date" type="date" min="1990-01-01" max="2100-12-31" required value="${today}" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
         </div>
       </div>
 
@@ -2020,11 +2175,18 @@ function openContributionModal() {
     syncAccounts();
     syncHint();
 
-    document.getElementById('contributionForm').addEventListener('submit', e => {
+    const contribForm = document.getElementById('contributionForm');
+    if (contribForm.dataset.fsBound === '1') return;
+    contribForm.dataset.fsBound = '1';
+    let contribSubmitting = false;
+    contribForm.addEventListener('submit', e => {
+      if (contribSubmitting) { e.preventDefault(); return; }
+      contribSubmitting = true;
       e.preventDefault();
       const fd = new FormData(e.target);
       const kind = fd.get('kind');
-      const date = fd.get('date') || today;
+      const date = requireValidDateInput(fd.get('date'), 'Date', true);
+      if (!date) { contribSubmitting = false; return; }
       const yr = Number(date.slice(0, 4));
       const notes = (fd.get('notes') || '').trim();
       state.isSample = false;
@@ -2034,7 +2196,7 @@ function openContributionModal() {
         const bought = Math.max(0, Number(fd.get('sharesBought')) || 0);
         const label = (fd.get('dematLabel') || '').trim() || 'Demat SIP';
         const logCash = document.getElementById('contribLogCash').checked;
-        if (dep <= 0 && bought <= 0) { toast('Enter a deposit or share purchase amount.', 'error'); return; }
+        if (dep <= 0 && bought <= 0) { contribSubmitting = false; toast('Enter a deposit or share purchase amount.', 'error'); return; }
         if (bought > 0) {
           const buyEntry = { id: genId('j'), date, action: 'BUY', asset: label, qty: 1, price: bought, total: bought, notes: notes || `Shares bought (Deposit: ₹${dep})` };
           state.journal.unshift(buyEntry);
@@ -2046,6 +2208,11 @@ function openContributionModal() {
           state.journal.unshift(cashEntry);
           crudCreate('journal', cashEntry);
         }
+        applyContributionToMonthOverride(date, 'STOCK_DEMAT', bought, {
+          bought,
+          uninvested,
+          logCash
+        });
         unhideYearRow(yr);
         expandedYears.add(yr);
         syncYearToMysql(yr);
@@ -2056,7 +2223,7 @@ function openContributionModal() {
       }
 
       const amount = Math.max(0, Number(fd.get('amount')) || 0);
-      if (amount <= 0) { toast('Enter an amount greater than 0.', 'error'); return; }
+      if (amount <= 0) { contribSubmitting = false; toast('Enter an amount greater than 0.', 'error'); return; }
       const assetName = (fd.get('assetName') || '').trim();
       const accountId = fd.get('accountId') || '';
       const updateBal = document.getElementById('contribUpdateBalance').checked;
@@ -2074,6 +2241,8 @@ function openContributionModal() {
         }
       }
 
+      applyContributionToMonthOverride(date, kind, amount);
+      unhideYearRow(yr);
       expandedYears.add(yr);
       syncYearToMysql(yr);
       syncCurrentNetWorth();
@@ -2084,36 +2253,77 @@ function openContributionModal() {
 }
 
 function openMonthlyManualModal(defaultYm = new Date().toISOString().slice(0, 7)) {
-  const existing = (state.monthlyManual && state.monthlyManual[defaultYm]) || emptyBuckets();
-  openModal('Log Monthly Contribution / Override', `
+  const breakdown = buildYearMonthBreakdown();
+  const findMonthObj = ym => {
+    const yr = Number(ym.slice(0, 4));
+    const yObj = breakdown.find(x => x.year === yr);
+    return yObj ? yObj.months.find(x => x.ym === ym) : null;
+  };
+  const getInitialValues = ym => {
+    if (state.monthlyOverride && Object.prototype.hasOwnProperty.call(state.monthlyOverride, ym)) {
+      return { ...emptyBuckets(), ...state.monthlyOverride[ym] };
+    }
+    const mObj = findMonthObj(ym);
+    if (mObj) return { ...emptyBuckets(), ...mObj.total };
+    return { ...emptyBuckets(), ...((state.monthlyManual && state.monthlyManual[ym]) || {}) };
+  };
+
+  const initialVals = getInitialValues(defaultYm);
+
+  openModal('Edit Month Split', `
     <form id="monthlyManualForm" class="space-y-3 text-xs">
-      <p class="text-slate-600">Add optional manual amounts for any month (adds on top of auto-extracted Journal & Account figures).</p>
-      <div><label class="block font-semibold text-slate-700 mb-1">Month *</label><input name="ym" id="manualYmInput" type="month" required value="${defaultYm}" class="w-full border border-slate-300 rounded-lg px-3 py-2" /></div>
-      <div class="grid grid-cols-2 gap-2.5">
+      <div>
+        <label class="block font-semibold text-slate-700 mb-1">Month *</label>
+        <input name="ym" id="manualYmInput" type="month" min="1990-01" max="2100-12" required value="${defaultYm}" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+      </div>
+      <p class="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+        Updates this month's record with the amounts you enter below.
+      </p>
+      <div id="manualBucketFields" class="grid grid-cols-2 gap-2.5">
         ${YEARLY_KEYS.map(k => `
-          <div><label class="block font-semibold text-slate-700 mb-1">${k.label} (₹)</label><input name="${k.key}" type="number" min="0" step="any" value="${existing[k.key] || 0}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 tabular-nums" /></div>
+          <div><label class="block font-semibold text-slate-700 mb-1">${k.label} (₹)</label><input name="${k.key}" type="number" min="0" step="any" value="${initialVals[k.key] || 0}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 tabular-nums" /></div>
         `).join('')}
       </div>
-      <div class="flex justify-end gap-2 pt-3">
+      <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
         <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg text-slate-600 bg-slate-100 font-semibold">Cancel</button>
-        <button type="submit" class="px-4 py-2 rounded-lg text-white bg-indigo-600 font-semibold">Save Month Data</button>
+        <button type="submit" class="px-4 py-2 rounded-lg text-white bg-indigo-600 font-semibold">Save Month</button>
       </div>
     </form>
   `, () => {
-    document.getElementById('monthlyManualForm').addEventListener('submit', e => {
+    const form = document.getElementById('monthlyManualForm');
+    const ymInput = document.getElementById('manualYmInput');
+
+    ymInput.addEventListener('change', () => {
+      const vals = getInitialValues(ymInput.value);
+      YEARLY_KEYS.forEach(k => {
+        const inp = form.elements[k.key];
+        if (inp) inp.value = vals[k.key] || 0;
+      });
+    });
+
+    form.addEventListener('submit', e => {
       e.preventDefault();
       const fd = new FormData(e.target);
-      const ym = fd.get('ym');
-      if (!state.monthlyManual) state.monthlyManual = {};
+      const ym = requireValidMonthInput(fd.get('ym'), 'Month', true);
+      if (!ym) return;
       const entry = emptyBuckets();
       YEARLY_KEYS.forEach(k => entry[k.key] = Math.max(0, Number(fd.get(k.key)) || 0));
-      state.monthlyManual[ym] = entry;
+
+      if (!state.monthlyOverride) state.monthlyOverride = {};
+      if (!state.monthlyManual) state.monthlyManual = {};
+
+      const hadManual = Boolean(Object.prototype.hasOwnProperty.call(state.monthlyManual, ym));
+      state.monthlyOverride[ym] = entry;
+      if (hadManual) delete state.monthlyManual[ym];
+      saveLocalMonthlyOverrides(state.monthlyOverride);
+      if (hadManual && typeof crudDelete === 'function') crudDelete('monthly-manual', ym);
+
       unhideYearRow(Number(ym.slice(0, 4)));
       expandedYears.add(Number(ym.slice(0, 4)));
       state.isSample = false;
-      crudUpsertKey('monthly-manual', ym, entry);
       syncYearToMysql(Number(ym.slice(0, 4)));
-      closeModal(); renderYearly(); toast(`Saved manual entries for ${ym}`);
+      closeModal(); renderYearly();
+      toast(`Updated ${ym} totals`);
     });
   });
   refreshIcons();
@@ -2363,7 +2573,7 @@ function openInsModal(existing = null) {
         <div><label class="block font-semibold text-slate-700 mb-1">Member Covered</label><input name="member" value="${escapeHtml(p.member || '')}" placeholder="e.g. Family / Parents" class="w-full border border-slate-300 rounded-lg px-3 py-2" /></div>
       </div>
       <div class="grid grid-cols-2 gap-3">
-        <div><label class="block font-semibold text-slate-700 mb-1">Purchase Date</label><input name="purchaseDate" type="date" value="${escapeHtml(p.purchaseDate || '')}" class="w-full border border-slate-300 rounded-lg px-3 py-2" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Purchase Date</label><input name="purchaseDate" type="date" min="1990-01-01" max="2100-12-31" value="${escapeHtml(p.purchaseDate || '')}" class="w-full border border-slate-300 rounded-lg px-3 py-2" /></div>
         <div><label class="block font-semibold text-slate-700 mb-1">Monthly Premium (₹) *</label><input name="monthlyPremium" type="number" required min="0" step="any" value="${p.monthlyPremium}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
       </div>
       <div><label class="block font-semibold text-slate-700 mb-1">Nominee (optional)</label><input name="nominee" value="${escapeHtml(p.nominee || '')}" placeholder="e.g. Spouse / Parent name" class="w-full border border-slate-300 rounded-lg px-3 py-2" /></div>
@@ -2376,7 +2586,9 @@ function openInsModal(existing = null) {
     document.getElementById('insForm').addEventListener('submit', e => {
       e.preventDefault();
       const fd = new FormData(e.target);
-      const item = { id: existing ? existing.id : genId('ins'), name: fd.get('name').trim(), type: fd.get('type'), policyNo: fd.get('policyNo').trim(), holder: fd.get('holder').trim(), member: fd.get('member').trim(), purchaseDate: fd.get('purchaseDate'), monthlyPremium: Number(fd.get('monthlyPremium')) || 0, nominee: (fd.get('nominee') || '').trim() };
+      const pDate = requireValidDateInput(fd.get('purchaseDate'), 'Purchase Date', false);
+      if (pDate === null) return;
+      const item = { id: existing ? existing.id : genId('ins'), name: fd.get('name').trim(), type: fd.get('type'), policyNo: fd.get('policyNo').trim(), holder: fd.get('holder').trim(), member: fd.get('member').trim(), purchaseDate: pDate, monthlyPremium: Number(fd.get('monthlyPremium')) || 0, nominee: (fd.get('nominee') || '').trim() };
       if (!state.insurances) state.insurances = [];
       if (existing) state.insurances = state.insurances.map(x => x.id === existing.id ? item : x);
       else { state.insurances.push(item); state.isSample = false; }
@@ -2733,6 +2945,15 @@ function renderTax() {
 function renderJournal() {
   renderSnapshotHistory();
   const badgeCls = { BUY: 'bg-emerald-100 text-emerald-700', SELL: 'bg-rose-100 text-rose-700', SIP: 'bg-violet-100 text-violet-700', DEPOSIT: 'bg-amber-100 text-amber-700' };
+  if (Array.isArray(state.journal) && state.journal.length > 1) {
+    const seenJ = new Set();
+    state.journal = state.journal.filter(j => {
+      if (!j || !j.id) return true;
+      if (seenJ.has(j.id)) return false;
+      seenJ.add(j.id);
+      return true;
+    });
+  }
   document.getElementById('journalTableBody').innerHTML = state.journal.length
     ? state.journal.map(j => `
         <tr class="hover:bg-slate-50/80 transition-colors">
@@ -2753,7 +2974,10 @@ function renderJournal() {
 // =========================================================================
 function openModal(title, html, onBind) {
   document.getElementById('modalTitle').textContent = title;
-  document.getElementById('modalBody').innerHTML = html;
+  const bodyEl = document.getElementById('modalBody');
+  const freshBody = bodyEl.cloneNode(false);
+  freshBody.innerHTML = html;
+  bodyEl.parentNode.replaceChild(freshBody, bodyEl);
   document.getElementById('modalOverlay').classList.remove('hidden');
   if (onBind) onBind();
   if (window.lucide) lucide.createIcons();
@@ -2820,7 +3044,7 @@ function openStockModal(existing = null) {
         <div class="grid grid-cols-2 gap-3 items-end">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Purchase Date (optional)</label>
-            <input name="buyDate" type="date" value="" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white" />
+            <input name="buyDate" type="date" min="1990-01-01" max="2100-12-31" value="" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white" />
           </div>
           <label class="flex items-center gap-2 text-[11px] font-medium text-slate-700 pb-1.5 cursor-pointer">
             <input name="logBuyToJournal" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded" />
@@ -2849,7 +3073,8 @@ function openStockModal(existing = null) {
       else { state.stocks.push(item); state.isSample = false; }
       (existing ? crudUpdate('stocks', item.id, item) : crudCreate('stocks', item));
       if (!existing) {
-        const buyDate = (fd.get('buyDate') || '').trim();
+        const buyDate = requireValidDateInput(fd.get('buyDate'), 'Purchase Date', false);
+        if (buyDate === null) return;
         const shouldLog = fd.get('logBuyToJournal') === 'on';
         const totalAmt = item.qty * item.avgPrice;
         if (buyDate && shouldLog && totalAmt > 0) {
@@ -2906,7 +3131,7 @@ function openMfModal(existing = null) {
       <div class="grid grid-cols-1 gap-2 pt-1 border-t border-slate-100">
         <div>
           <label class="block font-semibold text-slate-700 mb-1">Investment / SIP Start Date <span class="font-normal text-slate-400">(optional — used for Year-Wise Split)</span></label>
-          <input name="startDate" type="date" value="${escapeHtml(m.startDate || '')}" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+          <input name="startDate" type="date" min="1990-01-01" max="2100-12-31" value="${escapeHtml(m.startDate || '')}" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
         </div>
         <label id="mfAutoSipWrap" class="flex items-start gap-2 text-[11px] text-slate-600 cursor-pointer bg-violet-50/60 border border-violet-100 rounded-lg px-3 py-2">
           <input name="autoEstimateSip" type="checkbox" ${m.autoEstimateSip ? 'checked' : ''} class="mt-0.5 accent-violet-600" />
@@ -2988,6 +3213,8 @@ function openMfModal(existing = null) {
     document.getElementById('mfForm').addEventListener('submit', e => {
       e.preventDefault();
       const fd = new FormData(e.target);
+      const startDateVal = requireValidDateInput(fd.get('startDate'), 'Start Date', false);
+      if (startDateVal === null) return;
       const investType = fd.get('investType');
       const item = {
         id: existing ? existing.id : genId('mf'),
@@ -3000,7 +3227,7 @@ function openMfModal(existing = null) {
         currentNav: Number(fd.get('currentNav')),
         sip: investType === 'Lump Sum' ? 0 : (Number(fd.get('sip')) || 0),
         lumpsum: investType === 'SIP' ? 0 : (Number(fd.get('lumpsum')) || 0),
-        startDate: fd.get('startDate') || '',
+        startDate: startDateVal,
         autoEstimateSip: investType === 'Lump Sum' ? false : Boolean(fd.get('autoEstimateSip')),
         folioNo: (fd.get('folioNo') || '').trim(),
         nominee: (fd.get('nominee') || '').trim(),
@@ -3042,8 +3269,25 @@ function openAssetModal(existing = null) {
       </div>
       <div class="grid grid-cols-3 gap-2">
         <div><label class="block font-semibold text-slate-700 mb-1">Rate (% p.a.)</label><input name="rate" type="number" min="0" max="30" step="any" value="${a.rate}" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 tabular-nums" /></div>
-        <div><label class="block font-semibold text-slate-700 mb-1">Start Date</label><input name="startDate" type="date" value="${a.startDate || ''}" class="w-full border border-slate-300 rounded-lg px-2 py-2" /></div>
-        <div><label class="block font-semibold text-slate-700 mb-1">Maturity Date</label><input name="maturityDate" type="date" value="${a.maturityDate || ''}" class="w-full border border-slate-300 rounded-lg px-2 py-2" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Start Date</label><input name="startDate" type="date" min="1990-01-01" max="2100-12-31" value="${a.startDate || ''}" class="w-full border border-slate-300 rounded-lg px-2 py-2" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Maturity Date</label><input name="maturityDate" type="date" min="1990-01-01" max="2100-12-31" value="${a.maturityDate || ''}" class="w-full border border-slate-300 rounded-lg px-2 py-2" /></div>
+      </div>
+      <div id="assetPfSection" class="hidden rounded-lg border border-teal-200 bg-teal-50/50 p-3 space-y-2.5">
+        <div class="text-[11px] font-bold text-teal-800 uppercase tracking-wide">PF Monthly Contribution Settings</div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Monthly PF Contribution (₹)</label>
+            <input name="monthlyPf" id="assetMonthlyPf" type="number" min="0" step="any" value="${getPfContribMeta(a.id).monthlyPf || 0}" placeholder="e.g. 3600" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white tabular-nums" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Optional Collective Amount (₹)</label>
+            <input name="collectiveAmt" id="assetCollectiveAmt" type="number" min="0" step="any" value="${getPfContribMeta(a.id).collectiveAmt || 0}" placeholder="Opening / lump sum" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white tabular-nums" />
+          </div>
+        </div>
+        <label class="flex items-start gap-2 text-[11px] text-slate-700 cursor-pointer">
+          <input name="autoEstimatePf" id="assetAutoEstimatePf" type="checkbox" ${getPfContribMeta(a.id).autoEstimatePf ? 'checked' : ''} class="mt-0.5 accent-teal-600" />
+          <span><strong>Show monthly PF contribution each month</strong> in Year-Wise Split from Start Date up to current month (skips months already logged in Journal).</span>
+        </label>
       </div>
       <div><label class="block font-semibold text-slate-700 mb-1">Label / Tag (optional)</label><input name="tag" value="${escapeHtml(a.tag || '')}" placeholder="e.g. Retirement, Salary, Joint, Emergency" class="w-full border border-slate-300 rounded-lg px-3 py-2" /></div>
       <details class="rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2" ${(a.folioNo || a.nominee) ? 'open' : ''}>
@@ -3061,9 +3305,17 @@ function openAssetModal(existing = null) {
   `, () => {
     const sel = document.getElementById('assetTypeSelect');
     const wrap = document.getElementById('customTypeInputWrap');
+    const pfSec = document.getElementById('assetPfSection');
+    const syncPfSec = () => {
+      const valLow = String(sel.value || '').trim().toLowerCase();
+      const isRet = RETIREMENT_TYPES.map(t => t.toLowerCase()).includes(valLow);
+      if (pfSec) pfSec.classList.toggle('hidden', !isRet);
+    };
     sel.addEventListener('change', () => {
       wrap.classList.toggle('hidden', sel.value !== '__CUSTOM__');
+      syncPfSec();
     });
+    syncPfSec();
     document.getElementById('assetForm').addEventListener('submit', e => {
       e.preventDefault();
       const fd = new FormData(e.target);
@@ -3077,7 +3329,19 @@ function openAssetModal(existing = null) {
           crudCreate('custom-asset-types', { name: custom });
         }
       }
-      const item = { id: existing ? existing.id : genId('oa'), name: fd.get('name').trim(), type, institution: fd.get('institution').trim(), principal: Number(fd.get('principal')), currentValue: Number(fd.get('currentValue')), rate: Number(fd.get('rate')) || 0, startDate: fd.get('startDate'), maturityDate: fd.get('maturityDate'), tag: fd.get('tag').trim(), folioNo: (fd.get('folioNo') || '').trim(), nominee: (fd.get('nominee') || '').trim() };
+      const aStart = requireValidDateInput(fd.get('startDate'), 'Start Date', false);
+      if (aStart === null) return;
+      const aMat = requireValidDateInput(fd.get('maturityDate'), 'Maturity Date', false);
+      if (aMat === null) return;
+      const item = { id: existing ? existing.id : genId('oa'), name: fd.get('name').trim(), type, institution: fd.get('institution').trim(), principal: Number(fd.get('principal')), currentValue: Number(fd.get('currentValue')), rate: Number(fd.get('rate')) || 0, startDate: aStart, maturityDate: aMat, tag: fd.get('tag').trim(), folioNo: (fd.get('folioNo') || '').trim(), nominee: (fd.get('nominee') || '').trim() };
+      const isRetType = RETIREMENT_TYPES.map(t => t.toLowerCase()).includes(String(type || '').trim().toLowerCase());
+      if (isRetType) {
+        setPfContribMeta(item.id, {
+          monthlyPf: Math.max(0, Number(fd.get('monthlyPf')) || 0),
+          collectiveAmt: Math.max(0, Number(fd.get('collectiveAmt')) || 0),
+          autoEstimatePf: Boolean(fd.get('autoEstimatePf'))
+        });
+      }
       if (existing) state.otherAssets = state.otherAssets.map(x => x.id === existing.id ? item : x);
       else { state.otherAssets.push(item); state.isSample = false; }
       (existing ? crudUpdate('other-assets', item.id, item) : crudCreate('other-assets', item));
@@ -3165,7 +3429,7 @@ function openTradeModal() {
     <form id="tradeForm" class="space-y-3 text-xs">
       <div class="grid grid-cols-2 gap-3">
         <div><label class="block font-semibold text-slate-700 mb-1">Action</label><select name="action" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-semibold"><option value="BUY">BUY</option><option value="SELL">SELL</option></select></div>
-        <div><label class="block font-semibold text-slate-700 mb-1">Date</label><input name="date" type="date" value="${new Date().toISOString().slice(0, 10)}" class="w-full border border-slate-300 rounded-lg px-3 py-2" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Date</label><input name="date" type="date" min="1990-01-01" max="2100-12-31" value="${new Date().toISOString().slice(0, 10)}" class="w-full border border-slate-300 rounded-lg px-3 py-2" /></div>
       </div>
       <div><label class="block font-semibold text-slate-700 mb-1">Stock</label><select name="stockId" id="tradeStockSelect" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">${state.stocks.map(s => `<option value="${s.id}">${escapeHtml(s.symbol)} (Held: ${s.qty}, LTP: ₹${s.currentPrice})</option>`).join('')}</select></div>
       <div class="grid grid-cols-2 gap-3">
@@ -3191,7 +3455,9 @@ function openTradeModal() {
       if (action === 'BUY') { const cost = st.qty * st.avgPrice + qty * price; st.qty += qty; st.avgPrice = cost / st.qty; }
       else st.qty -= qty;
       st.currentPrice = price;
-      const jEntry = { id: genId('j'), date: fd.get('date'), action, asset: st.symbol, qty, price, total: qty * price, notes: fd.get('notes').trim() || 'Manual trade' };
+      const tDate = requireValidDateInput(fd.get('date'), 'Trade Date', true);
+      if (!tDate) return;
+      const jEntry = { id: genId('j'), date: tDate, action, asset: st.symbol, qty, price, total: qty * price, notes: fd.get('notes').trim() || 'Manual trade' };
       state.journal.unshift(jEntry);
       state.isSample = false;
       crudUpdate('stocks', st.id, st);
@@ -3281,6 +3547,7 @@ function exportPortfolioCsv() {
 
   (state.yearlyData || []).forEach(y => rows.push(padCsvRow(['YEARLY_DATA', y.year, y.year, y.mf || 0, y.stocks || 0, y.sip || 0, y.fd || 0, y.emergency || 0, y.retirement || 0, y.other || 0])));
   Object.entries(state.monthlyManual || {}).forEach(([ym, m]) => rows.push(padCsvRow(['MONTHLY_MANUAL', ym, ym, m.mf || 0, m.stocks || 0, m.sip || 0, m.fd || 0, m.emergency || 0, m.retirement || 0, m.other || 0])));
+  Object.entries(state.monthlyOverride || {}).forEach(([ym, m]) => rows.push(padCsvRow(['MONTHLY_OVERRIDE', ym, ym, m.mf || 0, m.stocks || 0, m.sip || 0, m.fd || 0, m.emergency || 0, m.retirement || 0, m.other || 0])));
   (state.journal || []).forEach(j => rows.push(padCsvRow(['JOURNAL', j.id, j.date, j.action, j.asset, j.qty, j.price, j.total, j.notes])));
   (state.netWorthHistory || []).forEach(n => rows.push(padCsvRow(['NET_WORTH_HISTORY', n.ym, n.ym, n.totalAssets, n.totalLiabilities, n.netWorth, n.updatedAt || ''])));
 
@@ -3412,6 +3679,16 @@ function parseFullBackupCsv(rows) {
         const ym = toStr(r[2] || id);
         if (/^\d{4}-\d{2}$/.test(ym)) {
           restored.monthlyManual[ym] = {
+            mf: toNum(r[3]), stocks: toNum(r[4]), sip: toNum(r[5]),
+            fd: toNum(r[6]), emergency: toNum(r[7]), retirement: toNum(r[8]), other: toNum(r[9])
+          };
+        }
+        break;
+      }
+      case 'MONTHLY_OVERRIDE': {
+        const ym = toStr(r[2] || id);
+        if (/^\d{4}-\d{2}$/.test(ym)) {
+          restored.monthlyOverride[ym] = {
             mf: toNum(r[3]), stocks: toNum(r[4]), sip: toNum(r[5]),
             fd: toNum(r[6]), emergency: toNum(r[7]), retirement: toNum(r[8]), other: toNum(r[9])
           };
@@ -3776,7 +4053,17 @@ document.addEventListener('click', e => {
   const ymBtn = e.target.closest('#yearlyChartModeBtns button'); if (ymBtn) { yearlyChartMode = ymBtn.dataset.ymode; renderYearly(); return; }
 
   const editStrat = e.target.closest('[data-edit-strategy]'); if (editStrat) { const st = state.incomeStrategies.find(x => x.id === editStrat.dataset.editStrategy); if (st) openStrategyModal(st); return; }
-  const delStrat = e.target.closest('[data-delete-strategy]'); if (delStrat) { const id = delStrat.dataset.deleteStrategy; state.incomeStrategies = state.incomeStrategies.filter(x => x.id !== id); state.isSample = false; crudDelete('income-strategies', id); renderIncome(); toast('Strategy removed'); return; }
+  const delStrat = e.target.closest('[data-delete-strategy]');
+  if (delStrat) {
+    const id = delStrat.dataset.deleteStrategy;
+    state.incomeStrategies = (state.incomeStrategies || []).filter(x => x.id !== id);
+    state.isSample = false;
+    try { localStorage.removeItem('foliosync_strategies_cache_v1'); } catch (err) {}
+    crudDelete('income-strategies', id);
+    renderAll();
+    toast('Strategy removed');
+    return;
+  }
   const rSnap = e.target.closest('[data-restore-snap]'); if (rSnap) { restoreSnapshotById(rSnap.dataset.restoreSnap); return; }
   const presetBtn = e.target.closest('[data-preset]');
   if (presetBtn) {
@@ -3808,6 +4095,7 @@ document.addEventListener('input', e => {
     if (row) { row[e.target.dataset.ykey] = Math.max(0, Number(e.target.value) || 0); state.isSample = false; crudUpdateDebounced(`year_${yr}`, () => crudUpsertKey('yearly-data', yr, row)); }
   }
   if (e.target.id === 'stockSearch') renderStocks();
+  if (e.target.id === 'incomeSimMonth') { e.target.dataset.fsUserPicked = '1'; renderIncome(); }
   if (['alignNewCash', 'alignTolerance'].includes(e.target.id)) renderAlignment();
   if (['sipCalcMonthly', 'sipCalcRate', 'sipCalcYears'].includes(e.target.id)) updateSipCalc();
   const taxMap = { taxSalary: 'salary', taxFdInterest: 'fdInterest', taxSavingsInterest: 'savingsInterest', taxOtherIncome: 'otherIncome', taxDed80C: 'ded80C', taxDedNps: 'dedNps', taxDed80D: 'ded80D', taxDed80E: 'ded80E', taxDed24b: 'ded24b', taxDedHra: 'dedHra' };
@@ -3822,7 +4110,7 @@ document.addEventListener('change', e => {
   if (e.target.id === 'yearlyMixSelect') updateYearlyMixDonut();
   if (e.target.id === 'yearlyFocusYearSelect') renderYearly();
   if (e.target.id === 'autoExtractToggle') { state.autoExtractYearly = e.target.checked; crudPatchSettings({ autoExtractYearly: state.autoExtractYearly }); renderYearly(); toast(e.target.checked ? 'Auto-extract enabled' : 'Showing manual baseline only'); }
-  if (e.target.id === 'incomeSimMonth') renderIncome();
+  if (e.target.id === 'incomeSimMonth') { e.target.dataset.fsUserPicked = '1'; renderIncome(); }
   if (e.target.id === 'taxAgeGroup') { state.taxProfile.ageGroup = e.target.value; crudUpsertTaxProfile(); renderTax(); }
   if (e.target.id === 'importCsvInput') { handleCsvImport(e.target.files[0]); e.target.value = ''; }
   if (e.target.id === 'globalRestoreCsvInput') { handleFullBackupImport(e.target.files[0]); e.target.value = ''; }
@@ -3883,9 +4171,7 @@ document.getElementById('toggleFormatBtn').addEventListener('click', toggleCompa
 document.getElementById('mobileToggleFormatBtn').addEventListener('click', toggleCompact);
 
 function loadSampleConfirm() {
-  createSafetySnapshot('Before Load Sample', state);
-  state = getSampleState(); saveState(); renderAll();
-  toast('Loaded sample portfolio (previous state saved in snapshots)');
+  toast('Sample data is disabled in production. Add your own holdings to begin.', 'info');
 }
 function clearAllConfirm() {
   const c = countStateRecords(state);
@@ -4435,6 +4721,22 @@ function openDataRecoveryModal() {
   });
 }
 
+
+// Client-side username & password validation (mirrors backend rules)
+function validatePasswordClient(pw, username = '') {
+  const s = String(pw || '');
+  if (s.length < 8) return 'New password must be at least 8 characters.';
+  if (s.length > 128) return 'New password must be 128 characters or fewer.';
+  if (s !== s.trim()) return 'Password cannot start or end with spaces.';
+  if (new Set(s).size < 3) return 'Password is too simple. Use a mix of different characters.';
+  if (!/[A-Za-z]/.test(s) || !/[0-9]/.test(s)) return 'Password must include at least one letter and one number.';
+  const low = s.toLowerCase();
+  const common = ['password','password1','password123','12345678','123456789','1234567890','qwerty123','admin123','letmein123','welcome123','abc12345','iloveyou','pass@123','admin@123','test@123','user@123'];
+  if (common.includes(low)) return 'This password is too common. Please choose a stronger one.';
+  if (username && low.includes(String(username).toLowerCase())) return 'Password cannot contain your username.';
+  return null;
+}
+
 function openChangePasswordModal() {
   openModal('Change Password', `
     <form id="settingsChangePasswordForm" class="space-y-3 text-xs">
@@ -4471,8 +4773,14 @@ function openChangePasswordModal() {
       const new_password = document.getElementById('setNewPw').value;
       const confirm_password = document.getElementById('setConfirmPw').value;
 
-      if (new_password.length < 8) {
-        errEl.textContent = 'New password must be at least 8 characters.';
+      const pwErr = validatePasswordClient(new_password);
+      if (pwErr) {
+        errEl.textContent = pwErr;
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (new_password === current_password) {
+        errEl.textContent = 'New password must be different from your current password.';
         errEl.classList.remove('hidden');
         return;
       }
@@ -4529,11 +4837,11 @@ function openDownloadsModal() {
       <div class="space-y-2 pt-2 border-t border-slate-100">
         <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Reports &amp; Templates</div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <button type="button" id="setDlJournalCsvBtn" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-left">Transaction Journal (.csv)</button>
-          <button type="button" id="setDlYearlyCsvBtn" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-left">Year &amp; Month Split (.csv)</button>
-          <button type="button" id="setDlTemplateCsvBtn" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-left">Stock Import Template (.csv)</button>
-          ${window.__FS_DEV_MODE ? '<button type="button" id="setDlSchemaBtn" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-left">Database Schema (.json) (Dev)</button>' : ''}
-          <button type="button" id="setDlFamilyPdfBtn" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-left sm:col-span-2">Family Financial Inventory (Printable PDF)</button>
+        <button type="button" id="setDlTemplateCsvBtn" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-left">Stock Import Template</button>
+          <button type="button" id="setDlJournalCsvBtn" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-left">Transaction Journal</button>
+          <button type="button" id="setDlYearlyCsvBtn" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-left">Year &amp; Month Split</button>
+          ${window.__FS_DEV_MODE ? '<button type="button" id="setDlSchemaBtn" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-left">Database Schema (Dev)</button>' : ''}
+          <button type="button" id="setDlFamilyPdfBtn" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-left sm:col-span-2">Financial Inventory</button>
         </div>
       </div>
 
@@ -5401,8 +5709,9 @@ function openStrategyDetailSheet(stratId) {
     document.getElementById('mSheetDelStratBtn').addEventListener('click', () => {
       state.incomeStrategies = (state.incomeStrategies || []).filter(x => x.id !== st.id);
       state.isSample = false;
+      try { localStorage.removeItem('foliosync_strategies_cache_v1'); } catch (err) {}
       crudDelete('income-strategies', st.id);
-      closeModal(); renderIncome(); toast('Strategy removed');
+      closeModal(); renderAll(); toast('Strategy removed');
     });
   });
 }
@@ -6065,23 +6374,11 @@ function cleanupHeaderPillsAndRebalanceLink() {
     if (el) el.remove();
   });
 
-  // 2. Make Overview's "Rebalance" link scroll to Asset Allocation / Breakdown instead of jumping to Stock Buy/Sell Alignment
+  // 2. Keep Overview's Stock Alignment "Planner" link routing to the Buy / Sell Alignment tab
   const ovPanel = document.getElementById('tab-overview');
   if (ovPanel) {
     ovPanel.querySelectorAll('[data-goto-tab="align"]').forEach(el => {
-      if (el.dataset.fsRebalFixed) return;
-      el.dataset.fsRebalFixed = '1';
-      el.removeAttribute('data-goto-tab');
-      el.addEventListener('click', e => {
-        e.preventDefault();
-        e.stopPropagation();
-        const target = document.getElementById('overviewBreakdownBody')?.closest('.card');
-        if (target) {
-          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          target.classList.add('ring-2', 'ring-indigo-300');
-          setTimeout(() => target.classList.remove('ring-2', 'ring-indigo-300'), 1400);
-        }
-      });
+      el.setAttribute('data-goto-tab', 'align');
     });
   }
 }
@@ -6470,4 +6767,30 @@ if (document.readyState === 'loading') {
 } else {
   injectPrivacyToggleFixStyles();
   _fsSwitchObserver.observe(document.body, { childList: true, subtree: true });
+}
+
+function injectConsistentPlaceholderStyles() {
+  if (document.getElementById('fsConsistentPhStyles')) return;
+  const style = document.createElement('style');
+  style.id = 'fsConsistentPhStyles';
+  style.textContent = `
+    input::placeholder,
+    textarea::placeholder {
+      font-size: 0.78rem !important;
+      color: #94a3b8 !important;
+      opacity: 1 !important;
+    }
+    @media (max-width: 768px) {
+      input::placeholder,
+      textarea::placeholder {
+        font-size: 0.78rem !important;
+      }
+    }
+  `;
+  document.head.appendChild(style);
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', injectConsistentPlaceholderStyles);
+} else {
+  injectConsistentPlaceholderStyles();
 }

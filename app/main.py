@@ -1,3 +1,4 @@
+import re
 """FastAPI backend for FolioSync — cross-browser MySQL persistence with JWT auth."""
 import os
 from datetime import datetime, timezone
@@ -21,7 +22,7 @@ Base.metadata.create_all(bind=engine)
 
 def _ensure_mutual_fund_scheme_code_column():
     """Safe idempotent migration for existing MySQL databases without scheme_code."""
-    from sqlalchemy import inspect, text as sa_text
+    from sqlalchemy import func, inspect, text as sa_text
     try:
         cols = {c["name"] for c in inspect(engine).get_columns("mutual_funds")}
         if "scheme_code" not in cols:
@@ -56,7 +57,7 @@ app.include_router(crud.router)
 logger = logging.getLogger("foliosync.main")
 
 STATIC_DIR = Path(__file__).parent.parent / "static"
-STATIC_INDEX = STATIC_DIR / "foliosync_dashboard.html"
+STATIC_INDEX = STATIC_DIR / "index.html"
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
@@ -80,14 +81,61 @@ def health_check():
 
 
 # ---------------------------------------------------------------------------
+# Strict username & password edge-case validation
+_USERNAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{2,31}$")
+_RESERVED_USERNAMES = {
+    "admin", "root", "system", "support", "help", "api", "null", "undefined",
+    "anonymous", "guest", "test", "owner", "superuser", "staff", "foliosync"
+}
+_COMMON_PASSWORDS = {
+    "password", "password1", "password123", "12345678", "123456789", "1234567890",
+    "qwerty123", "admin123", "letmein123", "welcome123", "abc12345", "iloveyou",
+    "pass@123", "admin@123", "test@123", "user@123"
+}
+
+def _validate_username(raw: str) -> str:
+    uname = (raw or "").strip().lower()
+    if len(uname) < 3:
+        raise HTTPException(status_code=400, detail="Username must be at least 3 characters.")
+    if len(uname) > 32:
+        raise HTTPException(status_code=400, detail="Username must be 32 characters or fewer.")
+    if " " in uname:
+        raise HTTPException(status_code=400, detail="Username cannot contain spaces.")
+    if not _USERNAME_RE.match(uname):
+        raise HTTPException(
+            status_code=400,
+            detail="Username must start with a letter or number and use only letters, numbers, '.', '_' or '-'.",
+        )
+    if uname in _RESERVED_USERNAMES:
+        raise HTTPException(status_code=400, detail="This username is reserved. Please choose another.")
+    return uname
+
+def _validate_password(password: str, username: str = "") -> str:
+    pw = password or ""
+    if len(pw) < 8:
+        raise HTTPException(status_code=400, detail="Password must be at least 8 characters.")
+    if len(pw) > 128:
+        raise HTTPException(status_code=400, detail="Password must be 128 characters or fewer.")
+    if pw != pw.strip():
+        raise HTTPException(status_code=400, detail="Password cannot start or end with spaces.")
+    if len(set(pw)) < 3:
+        raise HTTPException(status_code=400, detail="Password is too simple. Use a mix of different characters.")
+    if not re.search(r"[A-Za-z]", pw) or not re.search(r"[0-9]", pw):
+        raise HTTPException(status_code=400, detail="Password must include at least one letter and one number.")
+    pw_low = pw.lower()
+    if pw_low in _COMMON_PASSWORDS:
+        raise HTTPException(status_code=400, detail="This password is too common. Please choose a stronger one.")
+    if username and username.lower() in pw_low:
+        raise HTTPException(status_code=400, detail="Password cannot contain your username.")
+    return pw
+
 # AUTH ROUTES
 # ---------------------------------------------------------------------------
 @app.post("/api/auth/register", response_model=schemas.TokenResponse, status_code=201)
 def register(payload: schemas.AuthCredentials, db: Session = Depends(get_db)):
-    uname = payload.username.strip().lower()
-    if uname in {"admin"} and payload.password.lower() in {"password123", "admin123"}:
-        raise HTTPException(status_code=400, detail="Choose a stronger passphrase.")
-    exists = db.query(models.User).filter(models.User.username == uname).first()
+    uname = _validate_username(payload.username)
+    _validate_password(payload.password, uname)
+    exists = db.query(models.User).filter((models.User.username) == uname).first()
     if exists:
         raise HTTPException(status_code=409, detail="Username is already registered.")
     user = models.User(username=uname, password_hash=hash_password(payload.password))
@@ -103,8 +151,10 @@ def register(payload: schemas.AuthCredentials, db: Session = Depends(get_db)):
 
 @app.post("/api/auth/login", response_model=schemas.TokenResponse)
 def login(payload: schemas.AuthCredentials, db: Session = Depends(get_db)):
-    uname = payload.username.strip().lower()
-    user = db.query(models.User).filter(models.User.username == uname).first()
+    uname = (payload.username or "").strip().lower()
+    if not uname or not payload.password:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid username or password.")
+    user = db.query(models.User).filter((models.User.username) == uname).first()
     if not user or not verify_password(payload.password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -135,11 +185,7 @@ def change_password(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="New password must be different from your current password.",
         )
-    if user.username in {"admin"} and payload.new_password.lower() in {"password123", "admin123"}:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Choose a stronger passphrase.",
-        )
+    _validate_password(payload.new_password, user.username)
     user.password_hash = hash_password(payload.new_password)
     db.commit()
     db.refresh(user)

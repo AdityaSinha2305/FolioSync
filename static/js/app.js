@@ -1311,9 +1311,9 @@ function updateSipCalc() {
 function renderOtherAssets() {
   const t = calcTotals();
   document.getElementById('assetsKpis').innerHTML = `
+  <div class="card p-4"><div class="text-[11px] font-semibold uppercase text-slate-500">Emergency & Banks</div><div class="text-xl font-bold text-sky-600 mt-1 tabular-nums">${fmtINR(t.buckets['Emergency Fund'][1] + t.buckets['Bank & Cash'][1])}</div></div>
+  <div class="card p-4"><div class="text-[11px] font-semibold uppercase text-slate-500">Fixed Deposits</div><div class="text-xl font-bold text-amber-600 mt-1 tabular-nums">${fmtINR(t.buckets['FD'][1])}</div></div>
     <div class="card p-4"><div class="text-[11px] font-semibold uppercase text-slate-500">PF / EPF / PPF / NPS</div><div class="text-xl font-bold text-teal-600 mt-1 tabular-nums">${fmtINR(t.buckets['Retirement'][1])}</div></div>
-    <div class="card p-4"><div class="text-[11px] font-semibold uppercase text-slate-500">Fixed Deposits</div><div class="text-xl font-bold text-amber-600 mt-1 tabular-nums">${fmtINR(t.buckets['FD'][1])}</div></div>
-    <div class="card p-4"><div class="text-[11px] font-semibold uppercase text-slate-500">Emergency & Banks</div><div class="text-xl font-bold text-sky-600 mt-1 tabular-nums">${fmtINR(t.buckets['Emergency Fund'][1] + t.buckets['Bank & Cash'][1])}</div></div>
     <div class="card p-4"><div class="text-[11px] font-semibold uppercase text-slate-500">Gold & Custom</div><div class="text-xl font-bold text-slate-900 mt-1 tabular-nums">${fmtINR(t.buckets['Gold / SGB'][1] + t.buckets['Other / Custom'][1])}</div></div>
   `;
 

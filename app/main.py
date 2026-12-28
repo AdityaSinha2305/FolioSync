@@ -1052,22 +1052,22 @@ def market_stock_search(
     except Exception:
         return {"results": []}
 
-@app.get("/api/market/stock-price/{symbol}", tags=["Market"])
-def market_stock_price(
-    symbol: str,
-    db: Session = Depends(get_db),
-    _user: models.User = Depends(get_current_user),
-):
-    px, ticker, cached = _fetch_stock_price_inr(symbol)
-    if px is None:
-        raise HTTPException(status_code=404, detail="Live stock price not found.")
-    sym_clean = (symbol or "").strip().upper().replace(".NS", "").replace(".BO", "")
-    # Upsert into local catalog cache so subsequent searches are instant
-    existing = db.query(MarketCatalogItem).filter_by(kind="stock", code=sym_clean).first()
-    if existing:
-        existing.last_price = px
-        existing.updated_at = datetime.now(timezone.utc)
-    else:
-        db.add(MarketCatalogItem(kind="stock", code=sym_clean, name=sym_clean, meta="Equity", last_price=px))
-    db.commit()
-    return {"symbol": sym_clean, "ticker": ticker, "price": px, "cached": cached}
+# @app.get("/api/market/stock-price/{symbol}", tags=["Market"])
+# def market_stock_price(
+#     symbol: str,
+#     db: Session = Depends(get_db),
+#     _user: models.User = Depends(get_current_user),
+# ):
+#     px, ticker, cached = _fetch_stock_price_inr(symbol)
+#     if px is None:
+#         raise HTTPException(status_code=404, detail="Live stock price not found.")
+#     sym_clean = (symbol or "").strip().upper().replace(".NS", "").replace(".BO", "")
+#     # Upsert into local catalog cache so subsequent searches are instant
+#     existing = db.query(MarketCatalogItem).filter_by(kind="stock", code=sym_clean).first()
+#     if existing:
+#         existing.last_price = px
+#         existing.updated_at = datetime.now(timezone.utc)
+#     else:
+#         db.add(MarketCatalogItem(kind="stock", code=sym_clean, name=sym_clean, meta="Equity", last_price=px))
+#     db.commit()
+#     return {"symbol": sym_clean, "ticker": ticker, "price": px, "cached": cached}

@@ -56,6 +56,19 @@ function formatApiError(data, fallback = 'Request failed') {
   return fallback;
 }
 
+async function refreshUserRole() {
+  if (!getDirectToken()) return 'user';
+  try {
+    const me = await directApi('/api/auth/me');
+    const role = (me && me.role) ? String(me.role).toLowerCase() : 'user';
+    window.__FS_USER_ROLE = role;
+    try { localStorage.setItem('foliosync_user_role_v1', role); } catch (e) {}
+    return role;
+  } catch (e) {
+    return 'user';
+  }
+}
+
 async function directApi(path, opts = {}) {
   const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
   const tok = getDirectToken();
@@ -170,6 +183,7 @@ function showDirectMysqlAuth(mode = 'login') {
       <div id="directRegErr" class="hidden text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
       <div><label class="block text-xs font-semibold text-slate-700 mb-1">Username (min 3 chars)</label><input id="dRegUser" type="text" required minlength="3" autocomplete="username" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2.5" /></div>
       <div><label class="block text-xs font-semibold text-slate-700 mb-1">Password (min 8 chars)</label><input id="dRegPass" type="password" required minlength="8" autocomplete="new-password" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2.5" /></div>
+      <label class="flex items-center gap-2 text-[11px] text-slate-600 cursor-pointer"><input id="dRegSample" type="checkbox" class="accent-indigo-600" /><span>Include sample portfolio to explore</span></label>
       <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2.5 rounded-lg">Create Account</button>
       <div class="text-center text-xs text-slate-500 pt-1">Already have an account? <button type="button" id="switchToLoginBtn" class="text-indigo-600 font-semibold hover:underline">Sign In</button></div>
     `;
@@ -217,6 +231,7 @@ function showDirectMysqlAuth(mode = 'login') {
       try {
         const d = await directApi('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) });
         setDirectToken(d.access_token);
+        await refreshUserRole();
         const env = await directApi('/api/portfolio');
         state = unpackDbEnvelope(env) || getEmptyState();
         setMysqlBadge('Synced', 'ok');
@@ -243,6 +258,7 @@ lockDashboard = function() {
 (async () => {
   if (getDirectToken()) {
     try {
+      await refreshUserRole();
       const env = await directApi('/api/portfolio');
       const loaded = unpackDbEnvelope(env);
       if (!loaded) console.warn('[FolioSync] Portfolio envelope could not be unpacked:', env);

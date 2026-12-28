@@ -1,3 +1,32 @@
+async function syncAmfiCatalogAdmin(btnEl = null) {
+  if (getCurrentUserRole() !== 'admin') {
+    toast('Admin role required to sync AMFI DB.', 'error');
+    return;
+  }
+  const origText = btnEl ? btnEl.textContent : '';
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.textContent = 'Syncing AMFI…';
+  }
+  try {
+    const res = await directApi('/api/market/catalog/sync', { method: 'POST' });
+    toast(`Cached ${res.mutualFunds || 0} AMFI mutual funds into database!`);
+  } catch (err) {
+    toast(err.message || 'Could not sync AMFI catalog.', 'error');
+  } finally {
+    if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.textContent = origText || 'Sync AMFI DB';
+    }
+  }
+}
+
+function getCurrentUserRole() {
+  try {
+    return (window.__FS_USER_ROLE || localStorage.getItem('foliosync_user_role_v1') || 'user').toLowerCase();
+  } catch (e) { return 'user'; }
+}
+
 
 // =========================================================================
 // CONSTANTS & STATE
@@ -920,8 +949,8 @@ function openFamilyInventoryPrint() {
 <body>
   <div style="display:flex;justify-content:space-between;align-items:center;">
     <div>
-      <h1>FolioSync — Financial Inventory</h1>
-      <div class="meta">Generated on ${escapeHtml(today)}</div>
+      <h1>FolioSync — Family Financial Inventory</h1>
+      <div class="meta">Generated on ${escapeHtml(today)} · Strictly confidential · Contains no passwords, PINs, or login credentials</div>
     </div>
     <button onclick="window.print()" style="padding:8px 14px;background:#0f172a;color:#fff;border:0;border-radius:6px;cursor:pointer;font-weight:600;">Print / Save PDF</button>
   </div>
@@ -940,6 +969,7 @@ function openFamilyInventoryPrint() {
   <table><thead><tr><th>Policy</th><th>Type</th><th>Policy No.</th><th>Holder</th><th>Annual Premium</th><th>Nominee</th></tr></thead><tbody>${insRows}</tbody></table>
   <h2>Loans &amp; Liabilities</h2>
   <table><thead><tr><th>Loan</th><th>Lender</th><th>Type</th><th>Outstanding</th><th>EMI</th></tr></thead><tbody>${liabRows}</tbody></table>
+  <div class="note">Store printed or PDF copies securely (e.g. encrypted drive or family safe). Passwords, OTPs, and PINs are intentionally excluded from this document.</div>
 </body>
 </html>`;
   const w = window.open('', '_blank', 'width=960,height=720');
@@ -3023,22 +3053,40 @@ function openQuickAddChooser() {
 }
 
 function openStockModal(existing = null) {
-  const s = existing || { symbol: '', name: '', sector: 'Banking', qty: 10, avgPrice: 500, currentPrice: 550, targetWeight: 10, nominee: '' };
+  const s = existing || { symbol: '', name: '', sector: 'Equity', qty: 10, avgPrice: 500, currentPrice: 0, targetWeight: 10, nominee: '' };
   openModal(existing ? `Edit ${existing.symbol}` : 'Add Stock', `
     <form id="stockForm" class="space-y-3 text-xs">
-      <div class="grid grid-cols-2 gap-3">
-        <div><label class="block font-semibold text-slate-700 mb-1">Symbol *</label><input name="symbol" required value="${escapeHtml(s.symbol)}" placeholder="e.g. RELIANCE" class="w-full border border-slate-300 rounded-lg px-3 py-2 uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500" /></div>
-        <div><label class="block font-semibold text-slate-700 mb-1">Sector</label><input name="sector" value="${escapeHtml(s.sector)}" placeholder="e.g. IT" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" /></div>
+      <div class="rounded-lg border border-indigo-100 bg-indigo-50/40 p-2.5 space-y-2">
+        <label class="block font-semibold text-slate-700">Search &amp; Select Stock (NSE / BSE) *</label>
+        <div class="flex items-center gap-2">
+          <input id="stockCatalogSearchInput" type="text" value="${escapeHtml(existing ? `${s.symbol} - ${s.name}` : '')}" placeholder="Type company or ticker (e.g. Reliance, TCS, HDFC)..." class="flex-1 border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button type="button" id="stockCatalogSearchBtn" class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold whitespace-nowrap">Search</button>
+        </div>
+        <div id="stockCatalogResults" class="hidden max-h-40 overflow-y-auto rounded-lg border border-slate-200 bg-white divide-y divide-slate-100"></div>
       </div>
-      <div><label class="block font-semibold text-slate-700 mb-1">Company Name</label><input name="name" value="${escapeHtml(s.name)}" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" /></div>
+
       <div class="grid grid-cols-2 gap-3">
-        <div><label class="block font-semibold text-slate-700 mb-1">Quantity *</label><input name="qty" type="number" required min="1" step="any" value="${s.qty}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Symbol *</label><input name="symbol" id="stockSymbolInput" required value="${escapeHtml(s.symbol)}" placeholder="e.g. RELIANCE" class="w-full border border-slate-300 rounded-lg px-3 py-2 uppercase bg-slate-50" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Sector</label><input name="sector" id="stockSectorInput" value="${escapeHtml(s.sector)}" placeholder="e.g. IT" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-slate-50" /></div>
+      </div>
+      <div><label class="block font-semibold text-slate-700 mb-1">Company Name</label><input name="name" id="stockNameInput" value="${escapeHtml(s.name)}" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-slate-50" /></div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="block font-semibold text-slate-700 mb-1">Quantity (Shares) *</label><input name="qty" type="number" required min="0.001" step="any" value="${s.qty}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Avg Buy Price (₹) *</label><input name="avgPrice" id="stockAvgPriceInput" type="number" required min="0.01" step="any" value="${s.avgPrice}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="font-semibold text-slate-700">Current LTP (Auto) *</label>
+            <button type="button" id="stockManualLtpBtn" class="text-[10px] text-indigo-600 hover:underline font-semibold">Edit manually</button>
+          </div>
+          <input name="currentPrice" id="stockCurrentPriceInput" type="number" required min="0.01" step="any" readonly value="${s.currentPrice || ''}" placeholder="Auto-fetched" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums bg-slate-100 text-slate-700 font-semibold" />
+        </div>
         <div><label class="block font-semibold text-slate-700 mb-1">Target Weight (%)</label><input name="targetWeight" type="number" min="0" max="100" step="any" value="${s.targetWeight}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
       </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div><label class="block font-semibold text-slate-700 mb-1">Avg Buy Price (₹) *</label><input name="avgPrice" type="number" required min="0.01" step="any" value="${s.avgPrice}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
-        <div><label class="block font-semibold text-slate-700 mb-1">Current LTP (₹) *</label><input name="currentPrice" type="number" required min="0.01" step="any" value="${s.currentPrice}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
-      </div>
+
       ${!existing ? `
       <div class="rounded-lg border border-indigo-100 bg-indigo-50/40 px-3 py-2.5 space-y-2">
         <div class="grid grid-cols-2 gap-3 items-end">
@@ -3065,10 +3113,93 @@ function openStockModal(existing = null) {
       </div>
     </form>
   `, () => {
+    const searchInp = document.getElementById('stockCatalogSearchInput');
+    const searchBtn = document.getElementById('stockCatalogSearchBtn');
+    const resBox = document.getElementById('stockCatalogResults');
+    const symInp = document.getElementById('stockSymbolInput');
+    const nameInp = document.getElementById('stockNameInput');
+    const secInp = document.getElementById('stockSectorInput');
+    const ltpInp = document.getElementById('stockCurrentPriceInput');
+    const avgInp = document.getElementById('stockAvgPriceInput');
+    const manualLtpBtn = document.getElementById('stockManualLtpBtn');
+
+    if (manualLtpBtn) {
+      manualLtpBtn.addEventListener('click', () => {
+        ltpInp.readOnly = false;
+        ltpInp.classList.remove('bg-slate-100', 'text-slate-700');
+        ltpInp.classList.add('bg-white');
+        ltpInp.focus();
+      });
+    }
+
+    const runStockSearch = async () => {
+      const q = (searchInp.value || '').trim();
+      if (q.length < 2) { toast('Enter at least 2 letters to search stocks.', 'error'); return; }
+      searchBtn.disabled = true;
+      searchBtn.textContent = 'Searching…';
+      resBox.classList.remove('hidden');
+      resBox.innerHTML = '<div class="p-2 text-[11px] text-slate-500">Searching stocks…</div>';
+      try {
+        const data = await directApi(`/api/market/stock-search?q=${encodeURIComponent(q)}`);
+        const list = data.results || [];
+        if (!list.length) {
+          resBox.innerHTML = '<div class="p-2 text-[11px] text-slate-500">No matching NSE/BSE stocks found.</div>';
+        } else {
+          resBox.innerHTML = list.map(r => `
+            <button type="button" data-pick-sym="${escapeHtml(r.symbol)}" data-pick-name="${escapeHtml(r.name)}" data-pick-sec="${escapeHtml(r.sector || 'Equity')}" data-pick-px="${r.price || 0}" class="w-full text-left px-2.5 py-2 hover:bg-indigo-50 transition-colors flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-bold text-slate-900 text-[11px]">${escapeHtml(r.symbol)}</div>
+                <div class="text-[10px] text-slate-500 truncate">${escapeHtml(r.name)}</div>
+              </div>
+              <span class="text-[10px] font-semibold text-indigo-700 bg-indigo-100 px-1.5 py-0.5 rounded shrink-0">${escapeHtml(r.sector || 'NSE')}</span>
+            </button>
+          `).join('');
+          resBox.querySelectorAll('[data-pick-sym]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              const sym = btn.dataset.pickSym;
+              symInp.value = sym;
+              nameInp.value = btn.dataset.pickName;
+              secInp.value = btn.dataset.pickSec || 'Equity';
+              resBox.classList.add('hidden');
+              ltpInp.placeholder = 'Fetching live LTP…';
+              try {
+                const pxData = await directApi(`/api/market/stock-price/${encodeURIComponent(sym)}`);
+                if (pxData.price > 0) {
+                  ltpInp.value = pxData.price;
+                  if (!existing) avgInp.value = pxData.price;
+                  toast(`Selected ${sym} • Live LTP ₹${pxData.price}`);
+                }
+              } catch (err) {
+                ltpInp.readOnly = false;
+                ltpInp.classList.remove('bg-slate-100');
+                ltpInp.classList.add('bg-white');
+                toast(`Selected ${sym} — enter LTP manually if offline.`, 'info');
+              }
+            });
+          });
+        }
+      } catch (err) {
+        resBox.innerHTML = `<div class="p-2 text-[11px] text-rose-600">${escapeHtml(err.message || 'Search failed')}</div>`;
+      } finally {
+        searchBtn.disabled = false;
+        searchBtn.textContent = 'Search';
+      }
+    };
+
+    searchBtn.addEventListener('click', runStockSearch);
+    let _stkDebounce = null;
+    searchInp.addEventListener('input', () => {
+      if (_stkDebounce) clearTimeout(_stkDebounce);
+      if (searchInp.value.trim().length >= 3) {
+        _stkDebounce = setTimeout(runStockSearch, 350);
+      }
+    });
+
     document.getElementById('stockForm').addEventListener('submit', e => {
       e.preventDefault();
       const fd = new FormData(e.target);
-      const item = { id: existing ? existing.id : genId('st'), symbol: fd.get('symbol').trim().toUpperCase(), name: fd.get('name').trim() || fd.get('symbol').trim().toUpperCase(), sector: fd.get('sector').trim() || 'Other', qty: Number(fd.get('qty')), avgPrice: Number(fd.get('avgPrice')), currentPrice: Number(fd.get('currentPrice')), targetWeight: Number(fd.get('targetWeight')) || 0, nominee: (fd.get('nominee') || '').trim() };
+      const ltpVal = Number(fd.get('currentPrice')) || Number(fd.get('avgPrice')) || 0;
+      const item = { id: existing ? existing.id : genId('st'), symbol: fd.get('symbol').trim().toUpperCase(), name: fd.get('name').trim() || fd.get('symbol').trim().toUpperCase(), sector: fd.get('sector').trim() || 'Other', qty: Number(fd.get('qty')), avgPrice: Number(fd.get('avgPrice')), currentPrice: ltpVal, targetWeight: Number(fd.get('targetWeight')) || 0, nominee: (fd.get('nominee') || '').trim() };
       if (existing) state.stocks = state.stocks.map(x => x.id === existing.id ? item : x);
       else { state.stocks.push(item); state.isSample = false; }
       (existing ? crudUpdate('stocks', item.id, item) : crudCreate('stocks', item));
@@ -3091,25 +3222,54 @@ function openStockModal(existing = null) {
   });
 }
 
+function inferAmcFromScheme(schemeName, metaStr = '') {
+  const metaPart = String(metaStr || '').split('|')[0].trim();
+  if (metaPart && !/^open ended|^close ended|^interval/i.test(metaPart)) {
+    return metaPart;
+  }
+  const nm = String(schemeName || '').trim();
+  if (!nm) return 'Direct';
+  const knownAmcs = [
+    '360 ONE', 'Aditya Birla Sun Life', 'Axis', 'Bajaj Finserv', 'Bandhan',
+    'Bank of India', 'Baroda BNP Paribas', 'SBI', 'HDFC', 'ICICI Prudential',
+    'Kotak', 'Nippon India', 'DSP', 'Mirae Asset', 'Motilal Oswal',
+    'PGIM India', 'PPFAS', 'Parag Parikh', 'Quant', 'Tata', 'UTI',
+    'Franklin Templeton', 'HSBC', 'Invesco India', 'JM Financial',
+    'LIC', 'Mahindra Manulife', 'NJ', 'Navi', ' Edelweiss', 'Edelweiss',
+    'Canara Robeco', 'Sundaram', 'Taurus', 'Trust', 'Union', 'WhiteOak', 'Zerodha'
+  ];
+  const low = nm.toLowerCase();
+  for (const amc of knownAmcs) {
+    const t = amc.trim().toLowerCase();
+    if (low.startsWith(t + ' ') || low.includes(' ' + t + ' ')) {
+      return amc.trim();
+    }
+  }
+  const firstTwo = nm.split(/\s+/).slice(0, 2).join(' ');
+  return firstTwo || 'Direct';
+}
+
 function openMfModal(existing = null) {
-  const m = existing || { name: '', amc: '', category: 'Equity', investType: 'SIP', units: 100, avgNav: 50, currentNav: 55, sip: 5000, lumpsum: 0, startDate: '', autoEstimateSip: false, folioNo: '', nominee: '', schemeCode: '' };
+  const m = existing || { name: '', amc: '', category: 'Equity', investType: 'SIP', units: 100, avgNav: 50, currentNav: 0, sip: 5000, lumpsum: 0, startDate: '', autoEstimateSip: false, folioNo: '', nominee: '', schemeCode: '' };
   const currentType = m.investType || (m.sip > 0 && m.lumpsum > 0 ? 'Both' : (m.lumpsum > 0 ? 'Lump Sum' : 'SIP'));
   openModal(existing ? 'Edit Mutual Fund' : 'Add Mutual Fund', `
     <form id="mfForm" class="space-y-3 text-xs">
-      <div><label class="block font-semibold text-slate-700 mb-1">Fund Name *</label><input name="name" id="mfNameInput" required value="${escapeHtml(m.name)}" placeholder="e.g. Parag Parikh Flexi Cap Direct Growth" class="w-full border border-slate-300 rounded-lg px-3 py-2" /></div>
       <div class="rounded-lg border border-violet-100 bg-violet-50/40 p-2.5 space-y-2">
-        <div class="flex items-end gap-2">
-          <div class="flex-1">
-            <label class="block font-semibold text-slate-700 mb-1">AMFI Scheme Code <span class="font-normal text-slate-400">(for live NAV refresh)</span></label>
-            <input name="schemeCode" id="mfSchemeCodeInput" value="${escapeHtml(m.schemeCode || '')}" placeholder="e.g. 122639" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white tabular-nums" />
-          </div>
-          <button type="button" id="mfFindSchemeBtn" class="px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white font-semibold whitespace-nowrap">Find Code</button>
+        <div class="flex items-center justify-between">
+          <label class="font-semibold text-slate-700">Search &amp; Select AMFI Mutual Fund *</label>
         </div>
-        <div id="mfSchemeSearchResults" class="hidden max-h-36 overflow-y-auto rounded-lg border border-slate-200 bg-white divide-y divide-slate-100"></div>
+        <div class="flex items-center gap-2">
+          <input name="name" id="mfNameInput" required value="${escapeHtml(m.name)}" placeholder="Type fund name (e.g. Parag Parikh Flexi Cap Direct Growth)..." class="flex-1 border border-slate-300 rounded-lg px-3 py-2 bg-white" />
+          <button type="button" id="mfFindSchemeBtn" class="px-3 py-2 rounded-lg bg-violet-600 hover:bg-violet-700 text-white font-semibold whitespace-nowrap">Search</button>
+        </div>
+        <div id="mfSchemeSearchResults" class="hidden max-h-40 overflow-y-auto rounded-lg border border-slate-200 bg-white divide-y divide-slate-100"></div>
+        <input type="hidden" name="schemeCode" id="mfSchemeCodeInput" value="${escapeHtml(m.schemeCode || '')}" />
+        <div id="mfSelectedCodeBadge" class="${m.schemeCode ? '' : 'hidden'} text-[10px] font-semibold text-violet-700">AMFI Scheme Code: <span id="mfCodeText" class="tabular-nums">${escapeHtml(m.schemeCode || '')}</span> (Auto-updates NAV)</div>
       </div>
+
       <div class="grid grid-cols-2 gap-3">
-        <div><label class="block font-semibold text-slate-700 mb-1">AMC</label><input name="amc" value="${escapeHtml(m.amc)}" class="w-full border border-slate-300 rounded-lg px-3 py-2" /></div>
-        <div><label class="block font-semibold text-slate-700 mb-1">Category</label><select name="category" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">${['Equity', 'Index', 'ELSS', 'Hybrid', 'Debt'].map(c => `<option value="${c}" ${m.category === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">AMC</label><input name="amc" id="mfAmcInput" value="${escapeHtml(m.amc)}" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Category</label><select name="category" id="mfCatSelect" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">${['Equity', 'Index', 'ELSS', 'Hybrid', 'Debt'].map(c => `<option value="${c}" ${m.category === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div>
@@ -3118,15 +3278,18 @@ function openMfModal(existing = null) {
             ${['SIP', 'Lump Sum', 'Both'].map(t => `<option value="${t}" ${currentType === t ? 'selected' : ''}>${t}</option>`).join('')}
           </select>
         </div>
-        <div><label class="block font-semibold text-slate-700 mb-1">Units *</label><input name="units" type="number" required min="0.01" step="any" value="${m.units}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Units *</label><input name="units" type="number" required min="0.001" step="any" value="${m.units}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div id="mfSipField"><label class="block font-semibold text-slate-700 mb-1">Monthly SIP (₹)</label><input name="sip" type="number" min="0" step="any" value="${m.sip || 0}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
         <div id="mfLumpsumField"><label class="block font-semibold text-slate-700 mb-1">Lump Sum Amount (₹)</label><input name="lumpsum" type="number" min="0" step="any" value="${m.lumpsum || 0}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
       </div>
       <div class="grid grid-cols-2 gap-3">
-        <div><label class="block font-semibold text-slate-700 mb-1">Avg NAV (₹) *</label><input name="avgNav" type="number" required min="0.01" step="any" value="${m.avgNav}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
-        <div><label class="block font-semibold text-slate-700 mb-1">Current NAV (₹) *</label><input name="currentNav" id="mfCurrentNavInput" type="number" required min="0.01" step="any" value="${m.currentNav}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div><label class="block font-semibold text-slate-700 mb-1">Avg Purchase NAV (₹) *</label><input name="avgNav" id="mfAvgNavInput" type="number" required min="0.01" step="any" value="${m.avgNav}" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums" /></div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Current NAV (₹) *</label>
+          <input name="currentNav" id="mfCurrentNavInput" type="number" required min="0.01" step="any" value="${m.currentNav || ''}" placeholder="Auto-fetched" class="w-full border border-slate-300 rounded-lg px-3 py-2 tabular-nums bg-white text-slate-900 font-semibold" />
+        </div>
       </div>
       <div class="grid grid-cols-1 gap-2 pt-1 border-t border-slate-100">
         <div>
@@ -3165,50 +3328,105 @@ function openMfModal(existing = null) {
 
     const findBtn = document.getElementById('mfFindSchemeBtn');
     const nameInp = document.getElementById('mfNameInput');
+    const amcInp = document.getElementById('mfAmcInput');
     const codeInp = document.getElementById('mfSchemeCodeInput');
+    const codeBadge = document.getElementById('mfSelectedCodeBadge');
+    const codeText = document.getElementById('mfCodeText');
     const navInp = document.getElementById('mfCurrentNavInput');
+    const avgNavInp = document.getElementById('mfAvgNavInput');
     const resBox = document.getElementById('mfSchemeSearchResults');
-    if (findBtn) {
-      findBtn.addEventListener('click', async () => {
-        const q = (nameInp.value || '').trim();
-        if (q.length < 2) { toast('Type at least 2 letters of the fund name first.', 'error'); return; }
-        findBtn.disabled = true;
-        findBtn.textContent = 'Searching…';
-        resBox.classList.remove('hidden');
-        resBox.innerHTML = '<div class="p-2 text-[11px] text-slate-500">Searching AMFI…</div>';
-        try {
-          const data = await directApi(`/api/market/mf-search?q=${encodeURIComponent(q)}`);
-          const list = data.results || [];
-          if (!list.length) {
-            resBox.innerHTML = '<div class="p-2 text-[11px] text-slate-500">No AMFI matches found. Try shorter keywords.</div>';
-          } else {
-            resBox.innerHTML = list.map(r => `<button type="button" data-pick-code="${escapeHtml(r.schemeCode)}" data-pick-name="${escapeHtml(r.schemeName)}" class="w-full text-left px-2.5 py-2 hover:bg-violet-50 transition-colors flex items-center justify-between gap-2"><span class="text-[11px] text-slate-800 truncate">${escapeHtml(r.schemeName)}</span><span class="text-[10px] font-bold text-violet-700 bg-violet-100 px-1.5 py-0.5 rounded shrink-0 tabular-nums">${escapeHtml(r.schemeCode)}</span></button>`).join('');
-            resBox.querySelectorAll('[data-pick-code]').forEach(btn => {
-              btn.addEventListener('click', async () => {
-                const code = btn.dataset.pickCode;
-                codeInp.value = code;
-                if (!nameInp.value.trim()) nameInp.value = btn.dataset.pickName;
-                resBox.classList.add('hidden');
-                try {
-                  const navData = await directApi(`/api/market/mf-nav/${encodeURIComponent(code)}`);
-                  if (navData.nav > 0) {
-                    navInp.value = navData.nav;
-                    toast(`Matched code ${code} • NAV ₹${navData.nav}${navData.date ? ' (' + navData.date + ')' : ''}`);
-                  }
-                } catch (err) {
-                  toast(`Code ${code} selected (could not fetch NAV right now).`);
+
+    let _mfDebounce = null;
+    let _mfSearchSeq = 0;
+
+    const clearMfResults = () => {
+      if (_mfDebounce) { clearTimeout(_mfDebounce); _mfDebounce = null; }
+      resBox.innerHTML = '';
+      resBox.classList.add('hidden');
+    };
+
+    const runMfSearch = async () => {
+      const q = (nameInp.value || '').trim();
+      if (q.length < 2) {
+        clearMfResults();
+        return;
+      }
+      const seq = ++_mfSearchSeq;
+      findBtn.disabled = true;
+      findBtn.textContent = 'Searching…';
+      resBox.classList.remove('hidden');
+      resBox.innerHTML = '<div class="p-2 text-[11px] text-slate-500">Searching AMFI catalog…</div>';
+      try {
+        const data = await directApi(`/api/market/mf-search?q=${encodeURIComponent(q)}`);
+        if (seq !== _mfSearchSeq) return;
+        if (!(nameInp.value || '').trim()) { clearMfResults(); return; }
+        const list = data.results || [];
+        if (!list.length) {
+          resBox.innerHTML = '<div class="p-2 text-[11px] text-slate-500">No AMFI matches found. Try shorter keywords.</div>';
+        } else {
+          resBox.innerHTML = list.map(r => `<button type="button" data-pick-code="${escapeHtml(r.schemeCode)}" data-pick-name="${escapeHtml(r.schemeName)}" data-pick-nav="${r.nav || 0}" data-pick-meta="${escapeHtml(r.meta || '')}" class="w-full text-left px-2.5 py-2 hover:bg-violet-50 transition-colors flex items-center justify-between gap-2"><span class="text-[11px] text-slate-800 truncate">${escapeHtml(r.schemeName)}</span><span class="text-[10px] font-bold text-violet-700 bg-violet-100 px-1.5 py-0.5 rounded shrink-0 tabular-nums">${r.nav > 0 ? '₹' + Number(r.nav).toFixed(2) : escapeHtml(r.schemeCode)}</span></button>`).join('');
+          resBox.querySelectorAll('[data-pick-code]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              const code = btn.dataset.pickCode;
+              const pickedName = btn.dataset.pickName;
+              const cachedNav = Number(btn.dataset.pickNav) || 0;
+              const metaStr = btn.dataset.pickMeta || '';
+              codeInp.value = code;
+              nameInp.value = pickedName;
+              amcInp.value = inferAmcFromScheme(pickedName, metaStr);
+              if (codeBadge && codeText) {
+                codeText.textContent = code;
+                codeBadge.classList.remove('hidden');
+              }
+              clearMfResults();
+              if (cachedNav > 0) {
+                navInp.value = cachedNav;
+                if (!existing) avgNavInp.value = cachedNav;
+              }
+              try {
+                const navData = await directApi(`/api/market/mf-nav/${encodeURIComponent(code)}`);
+                if (navData.nav > 0) {
+                  navInp.value = navData.nav;
+                  if (!existing && !cachedNav) avgNavInp.value = navData.nav;
+                  toast(`Selected ${pickedName} • NAV ₹${navData.nav}${navData.date ? ' (' + navData.date + ')' : ''}`);
                 }
-              });
+              } catch (err) {
+                toast(`Scheme ${code} selected.`);
+              }
             });
-          }
-        } catch (err) {
-          resBox.innerHTML = `<div class="p-2 text-[11px] text-rose-600">${escapeHtml(err.message || 'Search failed')}</div>`;
-        } finally {
-          findBtn.disabled = false;
-          findBtn.textContent = 'Find Code';
+          });
         }
-      });
-    }
+      } catch (err) {
+        if (seq !== _mfSearchSeq) return;
+        resBox.innerHTML = `<div class="p-2 text-[11px] text-rose-600">${escapeHtml(err.message || 'Search failed')}</div>`;
+      } finally {
+        if (seq === _mfSearchSeq) {
+          findBtn.disabled = false;
+          findBtn.textContent = 'Search';
+        }
+      }
+    };
+
+    if (findBtn) findBtn.addEventListener('click', runMfSearch);
+    nameInp.addEventListener('input', () => {
+      const trimmed = (nameInp.value || '').trim();
+      if (!trimmed) {
+        _mfSearchSeq++;
+        codeInp.value = '';
+        if (codeBadge) codeBadge.classList.add('hidden');
+        clearMfResults();
+        return;
+      }
+      if (trimmed.length < 2) {
+        _mfSearchSeq++;
+        clearMfResults();
+        return;
+      }
+      if (_mfDebounce) clearTimeout(_mfDebounce);
+      if (trimmed.length >= 3) {
+        _mfDebounce = setTimeout(runMfSearch, 350);
+      }
+    });
 
     document.getElementById('mfForm').addEventListener('submit', e => {
       e.preventDefault();
@@ -3216,15 +3434,16 @@ function openMfModal(existing = null) {
       const startDateVal = requireValidDateInput(fd.get('startDate'), 'Start Date', false);
       if (startDateVal === null) return;
       const investType = fd.get('investType');
+      const curNavVal = Number(fd.get('currentNav')) || Number(fd.get('avgNav')) || 0;
       const item = {
         id: existing ? existing.id : genId('mf'),
         name: fd.get('name').trim(),
-        amc: fd.get('amc').trim() || 'Direct',
+        amc: fd.get('amc').trim() || inferAmcFromScheme(fd.get('name').trim()),
         category: fd.get('category'),
         investType,
         units: Number(fd.get('units')),
         avgNav: Number(fd.get('avgNav')),
-        currentNav: Number(fd.get('currentNav')),
+        currentNav: curNavVal,
         sip: investType === 'Lump Sum' ? 0 : (Number(fd.get('sip')) || 0),
         lumpsum: investType === 'SIP' ? 0 : (Number(fd.get('lumpsum')) || 0),
         startDate: startDateVal,
@@ -4513,10 +4732,67 @@ function downloadStockTemplateCsv() {
   toast('Stock import template downloaded');
 }
 
+function openSettingsControlsModal() {
+  const isAdmin = getCurrentUserRole() === 'admin';
+  openModal('Settings — Controls', `
+    <div class="space-y-3 text-xs">
+      <div class="flex items-center gap-1.5 border-b border-slate-200 pb-2">
+        <button type="button" id="settingsTabOverviewBtn" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold">General</button>
+        <button type="button" id="settingsTabControlsBtn" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold">Controls</button>
+      </div>
+
+      ${isAdmin ? `
+        <div class="p-3.5 rounded-xl border border-violet-200 bg-violet-50/50 space-y-2.5">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <div class="text-sm font-bold text-slate-900">AMFI Mutual Fund Catalog Sync</div>
+              <div class="text-[11px] text-slate-600">Admin control: download and cache AMFI schemes &amp; EOD NAVs into MySQL (<code>market_catalog</code>).</div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-100 text-violet-800 shrink-0">Admin</span>
+          </div>
+          <div class="flex justify-end">
+            <button type="button" id="controlsSyncAmfiBtn" class="px-3.5 py-2 rounded-lg bg-violet-600 hover:bg-violet-700 text-white font-semibold">Sync AMFI DB</button>
+          </div>
+        </div>
+      ` : `
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-500">
+          No admin sync controls available for standard user accounts.
+        </div>
+      `}
+
+      <div class="flex justify-start pt-2 border-t border-slate-100">
+        <button type="button" id="controlsBackBtn" class="px-3.5 py-2 rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200 font-semibold">Back</button>
+      </div>
+    </div>
+  `, () => {
+    document.getElementById('settingsTabOverviewBtn').addEventListener('click', openSettingsModal);
+    document.getElementById('controlsBackBtn').addEventListener('click', openSettingsModal);
+    const syncBtn = document.getElementById('controlsSyncAmfiBtn');
+    if (syncBtn) syncBtn.addEventListener('click', () => syncAmfiCatalogAdmin(syncBtn));
+  });
+}
+
 function openSettingsModal() {
+  if (typeof refreshUserRole === 'function') {
+    refreshUserRole().then(role => {
+      const hasTab = Boolean(document.getElementById('settingsTabControlsBtn'));
+      if (role === 'admin' && !hasTab && !document.getElementById('modalOverlay').classList.contains('hidden')) {
+        openSettingsModalInner();
+      }
+    });
+  }
+  openSettingsModalInner();
+}
+
+function openSettingsModalInner() {
   const privacyOn = isPrivacyModeOn();
+  const isAdmin = getCurrentUserRole() === 'admin';
   openModal('Settings', `
     <div class="space-y-2.5 text-xs">
+      <div class="flex items-center gap-1.5 border-b border-slate-200 pb-2">
+        <button type="button" id="settingsTabOverviewBtn" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold">General</button>
+        ${isAdmin ? '<button type="button" id="settingsTabControlsBtn" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 font-semibold">Controls</button>' : ''}
+      </div>
       <!-- Privacy Mode quick toggle -->
       <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50/70">
         <div class="flex items-center gap-3 min-w-0">
@@ -4607,6 +4883,8 @@ function openSettingsModal() {
         toast(next ? 'Privacy Mode enabled (amounts masked)' : 'Privacy Mode disabled');
       });
     }
+    const ctrlTabBtn = document.getElementById('settingsTabControlsBtn');
+    if (ctrlTabBtn) ctrlTabBtn.addEventListener('click', openSettingsControlsModal);
     document.getElementById('settingsOpenModulesBtn').addEventListener('click', openModulesModal);
     document.getElementById('settingsOpenDataBtn').addEventListener('click', openDataRecoveryModal);
     document.getElementById('settingsOpenDownloadsBtn').addEventListener('click', openDownloadsModal);
@@ -4837,11 +5115,11 @@ function openDownloadsModal() {
       <div class="space-y-2 pt-2 border-t border-slate-100">
         <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Reports &amp; Templates</div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <button type="button" id="setDlTemplateCsvBtn" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-left">Stock Import Template</button>
-          <button type="button" id="setDlJournalCsvBtn" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-left">Transaction Journal</button>
-          <button type="button" id="setDlYearlyCsvBtn" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-left">Year &amp; Month Split</button>
-          ${window.__FS_DEV_MODE ? '<button type="button" id="setDlSchemaBtn" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-left">Database Schema (Dev)</button>' : ''}
-          <button type="button" id="setDlFamilyPdfBtn" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-left sm:col-span-2">Financial Inventory</button>
+          <button type="button" id="setDlJournalCsvBtn" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-left">Transaction Journal (.csv)</button>
+          <button type="button" id="setDlYearlyCsvBtn" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-left">Year &amp; Month Split (.csv)</button>
+          <button type="button" id="setDlTemplateCsvBtn" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-left">Stock Import Template (.csv)</button>
+          ${window.__FS_DEV_MODE ? '<button type="button" id="setDlSchemaBtn" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-left">Database Schema (.json) (Dev)</button>' : ''}
+          <button type="button" id="setDlFamilyPdfBtn" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-left sm:col-span-2">Family Financial Inventory (Printable PDF)</button>
         </div>
       </div>
 

@@ -22,7 +22,7 @@ Base.metadata.create_all(bind=engine)
 
 def _ensure_mutual_fund_scheme_code_column():
     """Safe idempotent migration for existing MySQL databases without scheme_code."""
-    from sqlalchemy import func, inspect, text as sa_text
+    from sqlalchemy import inspect, text as sa_text
     try:
         cols = {c["name"] for c in inspect(engine).get_columns("mutual_funds")}
         if "scheme_code" not in cols:
@@ -32,7 +32,20 @@ def _ensure_mutual_fund_scheme_code_column():
         pass
 
 
+def _ensure_users_role_column():
+    """Safe idempotent migration for existing databases without users.role."""
+    from sqlalchemy import inspect, text as sa_text
+    try:
+        cols = {c["name"] for c in inspect(engine).get_columns("users")}
+        if "role" not in cols:
+            with engine.begin() as conn:
+                conn.execute(sa_text("ALTER TABLE users ADD COLUMN role VARCHAR(32) NOT NULL DEFAULT 'user'"))
+    except Exception:
+        pass
+
+
 _ensure_mutual_fund_scheme_code_column()
+_ensure_users_role_column()
 
 app = FastAPI(
     title="FolioSync API",
@@ -164,9 +177,21 @@ def login(payload: schemas.AuthCredentials, db: Session = Depends(get_db)):
     return schemas.TokenResponse(access_token=token, username=user.username)
 
 
+def _get_user_role_from_db(db: Session, user_id: int) -> str:
+    """Always read users.role straight from SQL so it works even if models.User lacks the column."""
+    from sqlalchemy import text as sa_text
+    try:
+        row = db.execute(sa_text("SELECT role FROM users WHERE id = :uid"), {"uid": user_id}).fetchone()
+        if row and row[0]:
+            return str(row[0]).strip().lower()
+    except Exception:
+        pass
+    return "user"
+
+
 @app.get("/api/auth/me")
-def me(user: models.User = Depends(get_current_user)):
-    return {"id": user.id, "username": user.username}
+def me(user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return {"id": user.id, "username": user.username, "role": _get_user_role_from_db(db, user.id)}
 
 
 @app.post("/api/auth/change-password", response_model=schemas.TokenResponse)
@@ -737,9 +762,35 @@ def _fetch_amfi_nav(scheme_code: str):
 
 
 @app.get("/api/market/mf-search", tags=["Market"])
-def market_mf_search(q: str, _user: models.User = Depends(get_current_user)):
+def market_mf_search(q: str, db: Session = Depends(get_db), _user: models.User = Depends(get_current_user)):
+    term = (q or "").strip()
+    if len(term) < 2:
+        return {"results": []}
+    like_pat = f"%{term}%"
+    db_rows = (
+        db.query(MarketCatalogItem)
+        .filter(
+            MarketCatalogItem.kind == "mf",
+            (MarketCatalogItem.name.ilike(like_pat)) | (MarketCatalogItem.code.ilike(like_pat)),
+        )
+        .limit(15)
+        .all()
+    )
+    if db_rows:
+        return {
+            "results": [
+                {
+                    "schemeCode": r.code,
+                    "schemeName": r.name,
+                    "nav": r.last_price,
+                    "date": r.price_date,
+                    "meta": r.meta,
+                }
+                for r in db_rows
+            ]
+        }
     try:
-        return {"results": _search_amfi_schemes(q, limit=12)}
+        return {"results": _search_amfi_schemes(term, limit=12)}
     except Exception:
         raise HTTPException(status_code=502, detail="Could not reach AMFI search service (api.mfapi.in).")
 
@@ -841,3 +892,182 @@ def market_refresh_prices(
         "mutualFunds": mf_updates,
         "refreshedAt": _dt.utcnow().isoformat() + "Z",
     }
+
+
+# =========================================================================
+# MARKET CATALOG CACHE (STOCKS + AMFI MUTUAL FUNDS IN MYSQL)
+# =========================================================================
+from sqlalchemy import Column as _Col, Integer as _Int, String as _Str, Float as _Float, DateTime as _DtCol
+
+class MarketCatalogItem(Base):
+    __tablename__ = "market_catalog"
+    id = _Col(_Int, primary_key=True, autoincrement=True)
+    kind = _Col(_Str(16), nullable=False, index=True)          # "stock" | "mf"
+    code = _Col(_Str(64), nullable=False, index=True)          # NSE/BSE symbol or AMFI schemeCode
+    name = _Col(_Str(255), nullable=False, index=True)         # Company / Scheme name
+    meta = _Col(_Str(128), nullable=False, default="")         # Sector / AMC / Category
+    last_price = _Col(_Float, nullable=False, default=0.0)     # Latest LTP or NAV
+    price_date = _Col(_Str(32), nullable=False, default="")
+    updated_at = _Col(_DtCol, default=lambda: datetime.now(timezone.utc))
+
+Base.metadata.create_all(bind=engine)
+
+def _sync_amfi_catalog_to_db(db: Session) -> int:
+    """Downloads AMFI NAVAll.txt (~14k schemes + latest NAVs) and upserts into market_catalog."""
+    import urllib.request as _urlreq
+    url = "https://www.amfiindia.com/spages/NAVAll.txt"
+    req = _urlreq.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; FolioSync/1.0)"})
+    with _urlreq.urlopen(req, timeout=20) as resp:
+        raw = resp.read().decode("utf-8", errors="replace")
+
+    db.query(MarketCatalogItem).filter_by(kind="mf").delete(synchronize_session=False)
+    cur_amc = ""
+    cur_cat = ""
+    batch = []
+    now_dt = datetime.now(timezone.utc)
+    for line in raw.splitlines():
+        s = line.strip()
+        if not s:
+            continue
+        if ";" not in s:
+            if s.startswith("Open Ended") or s.startswith("Close Ended") or s.startswith("Interval"):
+                cur_cat = s[:120]
+            else:
+                cur_amc = s[:120]
+            continue
+        parts = [p.strip() for p in s.split(";")]
+        if len(parts) < 6 or not parts[0].isdigit():
+            continue
+        code = parts[0]
+        # Support both the new 8-column AMFI NAVAll.txt format (Aug 2026+):
+        #   Scheme Code;ISIN Div Payout/Growth;ISIN Div Reinvestment;Scheme Name;Plan;Option;Net Asset Value;Date
+        # and the legacy 6-column format:
+        #   Scheme Code;ISIN Div Payout/Growth;ISIN Div Reinvestment;Scheme Name;Net Asset Value;Date
+        if len(parts) >= 8:
+            base_name = parts[3]
+            plan = parts[4]
+            option = parts[5]
+            scheme_name = " - ".join([x for x in (base_name, plan, option) if x and x != "-"])[:250]
+            nav_str = parts[6]
+            nav_date = parts[7][:30]
+        else:
+            scheme_name = parts[3][:250]
+            nav_str = parts[4]
+            nav_date = parts[5][:30]
+        try:
+            nav_val = float(nav_str)
+        except Exception:
+            nav_val = 0.0
+        if not scheme_name or nav_val <= 0:
+            continue
+        meta_lbl = f"{cur_amc} | {cur_cat}".strip(" |")[:125]
+        batch.append(MarketCatalogItem(
+            kind="mf",
+            code=code,
+            name=scheme_name,
+            meta=meta_lbl,
+            last_price=round(nav_val, 4),
+            price_date=nav_date,
+            updated_at=now_dt,
+        ))
+        if len(batch) >= 1500:
+            db.bulk_save_objects(batch)
+            batch.clear()
+    if batch:
+        db.bulk_save_objects(batch)
+    db.commit()
+    return db.query(MarketCatalogItem).filter_by(kind="mf").count()
+
+def _search_yahoo_stocks(query: str, limit: int = 12):
+    import urllib.parse as _urlparse
+    q = (query or "").strip()
+    if len(q) < 2:
+        return []
+    ckey = f"y_stk_search:{q.lower()}"
+    cached = _cache_get(ckey)
+    if cached is not None:
+        return cached[:limit]
+    url = f"https://query1.finance.yahoo.com/v1/finance/search?q={_urlparse.quote(q)}&quotesCount=15&newsCount=0"
+    data = _http_get_json(url, timeout=6)
+    out = []
+    for item in (data.get("quotes") or []):
+        sym = str(item.get("symbol") or "").upper()
+        exch = str(item.get("exchange") or "").upper()
+        if sym.endswith(".NS") or sym.endswith(".BO") or exch in {"NSI", "BOM", "NSE", "BSE"}:
+            clean_sym = sym.replace(".NS", "").replace(".BO", "")
+            name = str(item.get("shortname") or item.get("longname") or clean_sym).strip()
+            sector = str(item.get("sector") or "Equity").strip()
+            out.append({"symbol": clean_sym, "ticker": sym, "name": name, "sector": sector})
+    _cache_set(ckey, out)
+    return out[:limit]
+
+@app.post("/api/market/catalog/sync", tags=["Market"])
+def market_catalog_sync(
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    role = _get_user_role_from_db(db, current_user.id)
+    if role != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin role required to sync AMFI DB.")
+    try:
+        mf_count = _sync_amfi_catalog_to_db(db)
+        return {"status": "synced", "mutualFunds": mf_count}
+    except Exception as exc:
+        db.rollback()
+        raise HTTPException(status_code=502, detail=f"AMFI catalog sync failed: {exc}")
+
+@app.get("/api/market/stock-search", tags=["Market"])
+def market_stock_search(
+    q: str,
+    db: Session = Depends(get_db),
+    _user: models.User = Depends(get_current_user),
+):
+    term = (q or "").strip()
+    if len(term) < 2:
+        return {"results": []}
+    like_pat = f"%{term}%"
+    rows = (
+        db.query(MarketCatalogItem)
+        .filter(
+            MarketCatalogItem.kind == "stock",
+            (MarketCatalogItem.code.ilike(like_pat)) | (MarketCatalogItem.name.ilike(like_pat)),
+        )
+        .limit(12)
+        .all()
+    )
+    if rows:
+        return {
+            "results": [
+                {
+                    "symbol": r.code,
+                    "name": r.name,
+                    "sector": r.meta or "Equity",
+                    "price": r.last_price,
+                }
+                for r in rows
+            ]
+        }
+    try:
+        return {"results": _search_yahoo_stocks(term, limit=12)}
+    except Exception:
+        return {"results": []}
+
+@app.get("/api/market/stock-price/{symbol}", tags=["Market"])
+def market_stock_price(
+    symbol: str,
+    db: Session = Depends(get_db),
+    _user: models.User = Depends(get_current_user),
+):
+    px, ticker, cached = _fetch_stock_price_inr(symbol)
+    if px is None:
+        raise HTTPException(status_code=404, detail="Live stock price not found.")
+    sym_clean = (symbol or "").strip().upper().replace(".NS", "").replace(".BO", "")
+    # Upsert into local catalog cache so subsequent searches are instant
+    existing = db.query(MarketCatalogItem).filter_by(kind="stock", code=sym_clean).first()
+    if existing:
+        existing.last_price = px
+        existing.updated_at = datetime.now(timezone.utc)
+    else:
+        db.add(MarketCatalogItem(kind="stock", code=sym_clean, name=sym_clean, meta="Equity", last_price=px))
+    db.commit()
+    return {"symbol": sym_clean, "ticker": ticker, "price": px, "cached": cached}

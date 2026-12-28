@@ -33,8 +33,8 @@ function getCurrentUserRole() {
 // =========================================================================
 const LIAB_TYPES = ['Education Loan', 'Home Loan', 'Car Loan', 'Personal Loan', 'Credit Card', 'Other'];
 const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const DEFAULT_ASSET_TYPES = ['FD', 'PF', 'EPF', 'PPF', 'NPS', 'Bank Account', 'Emergency Fund', 'Gold / SGB', 'Bonds', 'Real Estate', 'Crypto'];
-const RETIREMENT_TYPES = ['PF', 'EPF', 'PPF', 'NPS', 'PPF/EPF'];
+const DEFAULT_ASSET_TYPES = ['FD', 'RD', 'PF', 'EPF', 'PPF', 'NPS', 'Bank Account', 'Emergency Fund', 'Gold / SGB', 'Bonds', 'Real Estate', 'Crypto'];
+const RETIREMENT_TYPES = ['PF', 'EPF', 'PPF', 'NPS', 'Other'];
 
 function getSampleState() {
   return getEmptyState();
@@ -1466,6 +1466,18 @@ function yearlyRowTotal(r) {
 // =========================================================================
 // RENDER: INCOME DISTRIBUTION & STRATEGY
 // =========================================================================
+function getCurrentYm() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function syncIncomeMonthInputToCurrent() {
+  const simEl = document.getElementById('incomeSimMonth');
+  if (simEl && !simEl.dataset.fsUserPicked) {
+    simEl.value = getCurrentYm();
+  }
+}
+
 function normalizeYmKey(val) {
   const s = String(val || '').trim();
   const m = /^(\d{4}-\d{2})/.exec(s);
@@ -1507,12 +1519,11 @@ function renderIncome() {
   if (!Array.isArray(state.incomeStrategies)) state.incomeStrategies = [];
 
   const simEl = document.getElementById('incomeSimMonth');
-  const _now = new Date();
-  const _defaultYm = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, '0')}`;
-  let simMonth = simEl ? (normalizeYmKey(simEl.value) || _defaultYm) : _defaultYm;
-  if (simEl && !simEl.value) {
-    simEl.value = simMonth;
+  const _defaultYm = getCurrentYm();
+  if (simEl && !simEl.dataset.fsUserPicked && simEl.value !== _defaultYm) {
+    simEl.value = _defaultYm;
   }
+  let simMonth = simEl ? (normalizeYmKey(simEl.value) || _defaultYm) : _defaultYm;
   if (simEl && !simEl.dataset.fsUserPicked) {
     const strats = (state.incomeStrategies || []).filter(Boolean);
     if (strats.length) {
@@ -1732,7 +1743,7 @@ function requireValidMonthInput(val, label = 'Month', required = false) {
 }
 
 function openStrategyModal(existing = null) {
-  const st = existing || { name: 'New Strategy', effectiveFrom: '2027-01', monthlyIncome: 140000, expensePct: 50, savePct: 20, investPct: 30, notes: '' };
+  const st = existing || { name: 'New Strategy', effectiveFrom: getCurrentYm(), monthlyIncome: 140000, expensePct: 50, savePct: 20, investPct: 30, notes: '' };
   openModal(existing ? 'Edit Income Strategy' : 'Schedule Income Strategy', `
     <form id="strategyForm" class="space-y-3 text-xs">
       <div><label class="block font-semibold text-slate-700 mb-1">Strategy Name *</label><input name="name" required value="${escapeHtml(st.name)}" placeholder="e.g. 2027 Appraisal Plan" class="w-full border border-slate-300 rounded-lg px-3 py-2" /></div>
@@ -2866,7 +2877,7 @@ function syncTaxFromPortfolio() {
     .filter(l => l.type === 'Home Loan')
     .reduce((s, l) => s + (Number(l.outstanding) || 0) * ((Number(l.rate) || 0) / 100), 0);
 
-  const activeSt = getActiveStrategy('2027-01') || (state.incomeStrategies && state.incomeStrategies[0]);
+  const activeSt = getActiveStrategy(getCurrentYm()) || (state.incomeStrategies && state.incomeStrategies[0]);
   const estSalary = activeSt ? activeSt.monthlyIncome * 12 : (state.taxProfile.salary || 0);
 
   state.taxProfile = {
@@ -3027,7 +3038,7 @@ function openQuickAddChooser() {
       </button>
       <button data-pick="asset" class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:border-amber-400 hover:bg-amber-50/40 text-left">
         <div class="w-9 h-9 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center"><i data-lucide="landmark" class="w-4 h-4"></i></div>
-        <div><div class="text-sm font-bold text-slate-900">PF, EPF, PPF, NPS, FD, Bank or Custom</div><div class="text-xs text-slate-500">Any account type with bank, rate & maturity</div></div>
+        <div><div class="text-sm font-bold text-slate-900">Bank, FD, PF, NPS or custom</div><div class="text-xs text-slate-500">Any account type with bank, rate & maturity</div></div>
       </button>
       <button data-pick="goal" class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/40 text-left">
         <div class="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center"><i data-lucide="target" class="w-4 h-4"></i></div>
@@ -3854,7 +3865,7 @@ function parseFullBackupCsv(rows) {
       case 'INCOME_STRATEGY':
         if (toStr(r[2])) {
           restored.incomeStrategies.push({
-            id: id || genId('inc'), name: toStr(r[2]), effectiveFrom: toStr(r[3]) || '2027-01',
+            id: id || genId('inc'), name: toStr(r[2]), effectiveFrom: toStr(r[3]) || getCurrentYm(),
             monthlyIncome: toNum(r[4]), expensePct: toNum(r[5]), savePct: toNum(r[6]), investPct: toNum(r[7]), notes: toStr(r[8])
           });
         }
@@ -4287,7 +4298,7 @@ document.addEventListener('click', e => {
   const presetBtn = e.target.closest('[data-preset]');
   if (presetBtn) {
     const [ep, sp, ip, label] = presetBtn.dataset.preset.split(',');
-    const simMonth = document.getElementById('incomeSimMonth').value || '2027-01';
+    const simMonth = document.getElementById('incomeSimMonth').value || getCurrentYm();
     const actSt = getActiveStrategy(simMonth);
     const curInc = actSt ? actSt.monthlyIncome : 140000;
     openStrategyModal({ name: label, effectiveFrom: simMonth, monthlyIncome: curInc, expensePct: Number(ep), savePct: Number(sp), investPct: Number(ip), notes: 'Created from preset' });
@@ -7071,4 +7082,10 @@ if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', injectConsistentPlaceholderStyles);
 } else {
   injectConsistentPlaceholderStyles();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', syncIncomeMonthInputToCurrent);
+} else {
+  syncIncomeMonthInputToCurrent();
 }

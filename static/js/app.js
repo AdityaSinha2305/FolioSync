@@ -990,11 +990,6 @@ function renderOverview() {
 
   document.getElementById('overviewKpis').innerHTML = `
     <div class="card p-5">
-      <div class="flex items-center justify-between text-xs font-medium text-slate-500"><span>True Net Worth</span><i data-lucide="wallet" class="w-4 h-4 text-slate-400"></i></div>
-      <div class="text-2xl font-bold text-slate-900 mt-2 tabular-nums">${fmtINR(t.totalValue - getTotalLiabilities())}</div>
-      <div class="text-xs text-slate-500 mt-1">Assets ${fmtINR(t.totalValue)} − Debt ${fmtINR(getTotalLiabilities())}</div>
-    </div>
-    <div class="card p-5">
       <div class="flex items-center justify-between text-xs font-medium text-slate-500"><span>Total Save & Invested</span><i data-lucide="piggy-bank" class="w-4 h-4 text-slate-400"></i></div>
       <div class="text-2xl font-bold text-slate-900 mt-2 tabular-nums">${fmtINR(t.totalInvested)}</div>
       <div class="text-xs text-slate-500 mt-1">Active SIP: <span class="font-semibold text-slate-700">${fmtINR(t.monthlySip)}/mo</span></div>
@@ -1003,6 +998,11 @@ function renderOverview() {
       <div class="flex items-center justify-between text-xs font-medium text-slate-500"><span>Total Gain / Loss</span><i data-lucide="activity" class="w-4 h-4 text-slate-400"></i></div>
       <div class="text-2xl font-bold ${pnlColor} mt-2 tabular-nums">${t.totalPnL >= 0 ? '+' : ''}${fmtINR(t.totalPnL)}</div>
       <div class="mt-1 flex flex-wrap items-center gap-1.5"><span class="inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded-full ${pnlBg} tabular-nums">${fmtPct(t.totalPnLPct)} overall</span>${(() => { const xr = computePortfolioXirr(); return xr !== null ? `<span class="inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 tabular-nums" title="Money-weighted annualized return from dated cashflows">XIRR ${(xr * 100).toFixed(1)}%</span>` : ''; })()}</div>
+    </div>
+    <div class="card p-5">
+      <div class="flex items-center justify-between text-xs font-medium text-slate-500"><span>Total Net Worth</span><i data-lucide="wallet" class="w-4 h-4 text-slate-400"></i></div>
+      <div class="text-2xl font-bold text-slate-900 mt-2 tabular-nums">${fmtINR(t.totalValue - getTotalLiabilities())}</div>
+      <div class="text-xs text-slate-500 mt-1">net assets (${fmtINR(t.totalValue)}) − net debt (${fmtINR(getTotalLiabilities())})</div>
     </div>
     <div class="card p-5">
       <div class="flex items-center justify-between text-xs font-medium text-slate-500"><span>Goals On Track</span><i data-lucide="target" class="w-4 h-4 text-slate-400"></i></div>

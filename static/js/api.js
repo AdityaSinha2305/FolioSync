@@ -193,11 +193,10 @@ function showDirectMysqlAuth(mode = 'login') {
       errEl.classList.add('hidden');
       const username = document.getElementById('dRegUser').value.trim();
       const password = document.getElementById('dRegPass').value;
-      const useSample = document.getElementById('dRegSample').checked;
       try {
         const d = await directApi('/api/auth/register', { method: 'POST', body: JSON.stringify({ username, password }) });
         setDirectToken(d.access_token);
-        state = useSample ? getSampleState() : getEmptyState();
+        state = getEmptyState();
         recordMonthlyNetWorth();
         await pushStateDirectToMysql();
         renderAll();

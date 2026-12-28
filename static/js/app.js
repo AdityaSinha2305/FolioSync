@@ -5148,7 +5148,7 @@ function openProfileModal() {
         errEl.classList.remove('hidden');
       } finally {
         saveBtn.disabled = false;
-        saveBtn.textContent = 'Save Username';
+        saveBtn.textContent = 'Save';
       }
     });
   });

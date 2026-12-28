@@ -4,6 +4,7 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 from fastapi import Depends, FastAPI, HTTPException, status
+from pydantic import BaseModel
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
@@ -216,6 +217,72 @@ def change_password(
     db.refresh(user)
     token = create_access_token(user.id, user.username)
     return schemas.TokenResponse(access_token=token, username=user.username)
+
+
+# ---------------------------------------------------------------------------
+class UsernameChangeRequest(BaseModel):
+    new_username: str
+
+
+@app.post("/api/auth/change-username", response_model=schemas.TokenResponse)
+def change_username(
+    payload: UsernameChangeRequest,
+    user: models.User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Update the authenticated user's username in the database and issue a fresh JWT."""
+    new_uname = _validate_username(payload.new_username)
+    if new_uname == (user.username or "").strip().lower():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="New username is the same as your current username.",
+        )
+    exists = db.query(models.User).filter(models.User.username == new_uname).first()
+    if exists:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Username is already taken. Please choose another.",
+        )
+    user.username = new_uname
+    db.commit()
+    db.refresh(user)
+    token = create_access_token(user.id, user.username)
+    return schemas.TokenResponse(access_token=token, username=user.username)
+
+
+@app.delete("/api/auth/account")
+def delete_account(
+    user: models.User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Permanently delete the authenticated user's account and all associated portfolio data."""
+    uid = user.id
+    try:
+        for tbl in (
+            models.CustomAssetType,
+            models.Stock,
+            models.MutualFund,
+            models.OtherAsset,
+            models.Goal,
+            models.IncomeStrategy,
+            models.Insurance,
+            models.Liability,
+            models.YearlyData,
+            models.MonthlyManual,
+            models.JournalEntry,
+            models.NetWorthHistory,
+            models.UserSettings,
+            models.TaxProfile,
+        ):
+            db.query(tbl).filter_by(user_id=uid).delete(synchronize_session=False)
+
+        db.query(models.User).filter_by(id=uid).delete(synchronize_session=False)
+        db.commit()
+        return {"status": "deleted", "message": "Account and all associated data permanently deleted."}
+    except Exception:
+        db.rollback()
+        logger.exception("Account deletion failed for user_id=%s", uid)
+        raise HTTPException(status_code=500, detail="Failed to delete account. Please try again.")
 
 
 # ---------------------------------------------------------------------------
@@ -1052,22 +1119,22 @@ def market_stock_search(
     except Exception:
         return {"results": []}
 
-# @app.get("/api/market/stock-price/{symbol}", tags=["Market"])
-# def market_stock_price(
-#     symbol: str,
-#     db: Session = Depends(get_db),
-#     _user: models.User = Depends(get_current_user),
-# ):
-#     px, ticker, cached = _fetch_stock_price_inr(symbol)
-#     if px is None:
-#         raise HTTPException(status_code=404, detail="Live stock price not found.")
-#     sym_clean = (symbol or "").strip().upper().replace(".NS", "").replace(".BO", "")
-#     # Upsert into local catalog cache so subsequent searches are instant
-#     existing = db.query(MarketCatalogItem).filter_by(kind="stock", code=sym_clean).first()
-#     if existing:
-#         existing.last_price = px
-#         existing.updated_at = datetime.now(timezone.utc)
-#     else:
-#         db.add(MarketCatalogItem(kind="stock", code=sym_clean, name=sym_clean, meta="Equity", last_price=px))
-#     db.commit()
-#     return {"symbol": sym_clean, "ticker": ticker, "price": px, "cached": cached}
+@app.get("/api/market/stock-price/{symbol}", tags=["Market"])
+def market_stock_price(
+    symbol: str,
+    db: Session = Depends(get_db),
+    _user: models.User = Depends(get_current_user),
+):
+    px, ticker, cached = _fetch_stock_price_inr(symbol)
+    if px is None:
+        raise HTTPException(status_code=404, detail="Live stock price not found.")
+    sym_clean = (symbol or "").strip().upper().replace(".NS", "").replace(".BO", "")
+    # Upsert into local catalog cache so subsequent searches are instant
+    existing = db.query(MarketCatalogItem).filter_by(kind="stock", code=sym_clean).first()
+    if existing:
+        existing.last_price = px
+        existing.updated_at = datetime.now(timezone.utc)
+    else:
+        db.add(MarketCatalogItem(kind="stock", code=sym_clean, name=sym_clean, meta="Equity", last_price=px))
+    db.commit()
+    return {"symbol": sym_clean, "ticker": ticker, "price": px, "cached": cached}

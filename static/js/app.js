@@ -4933,6 +4933,20 @@ function openSettingsModalInner() {
         <button type="button" id="settingsTabOverviewBtn" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold">General</button>
         ${isAdmin ? '<button type="button" id="settingsTabControlsBtn" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 font-semibold">Controls</button>' : ''}
       </div>
+
+      <button type="button" id="settingsOpenProfileBtn" class="w-full flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 text-left transition-colors">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="user" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="text-sm font-bold text-slate-900">Profile</div>
+            <div class="text-[11px] text-slate-500 truncate">Signed in as <span class="font-semibold text-slate-700">${escapeHtml(getCurrentUsername() || 'User')}</span></div>
+          </div>
+        </div>
+        <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+      </button>
+
       <!-- Privacy Mode quick toggle -->
       <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50/70">
         <div class="flex items-center gap-3 min-w-0">
@@ -4997,17 +5011,28 @@ function openSettingsModalInner() {
         <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
       </button>
 
-      <div class="pt-2 mt-2 border-t border-slate-100">
-        <button type="button" id="settingsSignOutBtn" class="w-full flex items-center justify-between gap-3 p-3.5 rounded-xl border border-rose-200/80 bg-rose-50/40 hover:bg-rose-50 text-left transition-colors">
+      <div class="pt-2 mt-2 border-t border-slate-100 space-y-2">
+        <button type="button" id="settingsSignOutBtn" class="w-full flex items-center justify-between gap-3 p-3.5 rounded-xl border border-yellow-200/80 bg-yellow-50/40 hover:bg-yellow-50 text-left transition-colors">
           <div class="flex items-center gap-3 min-w-0">
-            <div class="w-9 h-9 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+            <div class="w-9 h-9 rounded-lg bg-yellow-100 text-orange-700 flex items-center justify-center shrink-0">
               <i data-lucide="lock" class="w-4 h-4"></i>
             </div>
             <div class="min-w-0">
-              <div class="text-sm font-bold text-rose-700">Log out</div>
+              <div class="text-sm font-bold text-slate-900">Logout</div>
             </div>
           </div>
-          <i data-lucide="log-out" class="w-4 h-4 text-rose-500 shrink-0"></i>
+          <i data-lucide="log-out" class="w-4 h-4 text-yellow-500 shrink-0"></i>
+        </button>
+        <button type="button" id="settingsDeleteAccountBtn" class="w-full flex items-center justify-between gap-3 p-3.5 rounded-xl border border-rose-300 bg-rose-50/70 hover:bg-rose-100/70 text-left transition-colors">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded-lg bg-rose-600 text-white flex items-center justify-center shrink-0">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-rose-800">Delete Account</div>
+            </div>
+          </div>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-rose-600 shrink-0"></i>
         </button>
       </div>
     </div>
@@ -5028,10 +5053,156 @@ function openSettingsModalInner() {
     document.getElementById('settingsOpenModulesBtn').addEventListener('click', openModulesModal);
     document.getElementById('settingsOpenDataBtn').addEventListener('click', openDataRecoveryModal);
     document.getElementById('settingsOpenDownloadsBtn').addEventListener('click', openDownloadsModal);
+    const _profBtn = document.getElementById('settingsOpenProfileBtn'); if (_profBtn) _profBtn.addEventListener('click', openProfileModal);
     document.getElementById('settingsOpenPwBtn').addEventListener('click', openChangePasswordModal);
     document.getElementById('settingsSignOutBtn').addEventListener('click', () => {
       closeModal();
       lockDashboard();
+    });
+    const delAccBtn = document.getElementById('settingsDeleteAccountBtn');
+    if (delAccBtn) delAccBtn.addEventListener('click', openDeleteAccountModal);
+  });
+}
+
+function getCurrentUsername() {
+  try {
+    return window.__FS_USERNAME || localStorage.getItem('foliosync_username_v1') || '';
+  } catch (e) {
+    return '';
+  }
+}
+
+function openProfileModal() {
+  const curName = getCurrentUsername();
+  const curRole = getCurrentUserRole();
+  openModal('Profile', `
+    <form id="settingsProfileForm" class="space-y-4 text-xs">
+      <div class="flex items-center gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+        <div class="w-10 h-10 rounded-full bg-indigo-600 text-white font-bold text-sm flex items-center justify-center uppercase shrink-0">
+          ${escapeHtml((curName || 'U').slice(0, 1))}
+        </div>
+        <div class="min-w-0">
+          <div class="text-sm font-bold text-slate-900 truncate" id="profileCurUsernameDisplay">${escapeHtml(curName || '—')}</div>
+          <div class="text-[11px] text-slate-500">Account Role: <span class="font-semibold capitalize text-slate-700">${escapeHtml(curRole)}</span></div>
+        </div>
+      </div>
+
+      <div id="profileErr" class="hidden text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
+      <div id="profileOk" class="hidden text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2"></div>
+
+      <div>
+        <label class="block font-semibold text-slate-700 mb-1">Change Username</label>
+        <input id="profileNewUsername" type="text" required minlength="3" maxlength="32" value="${escapeHtml(curName)}" placeholder="Enter new username" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <p class="text-[10px] text-slate-400 mt-1">3–32 chars, lowercase letters, numbers, '.', '_' or '-' (no spaces).</p>
+      </div>
+
+      <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+        <button type="button" id="profileBackToSettingsBtn" class="px-3.5 py-2 rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200 font-semibold">Back</button>
+        <button type="submit" id="profileSaveUsernameBtn" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">Save</button>
+      </div>
+    </form>
+  `, () => {
+    document.getElementById('profileBackToSettingsBtn').addEventListener('click', openSettingsModal);
+    const form = document.getElementById('settingsProfileForm');
+    const inp = document.getElementById('profileNewUsername');
+    const errEl = document.getElementById('profileErr');
+    const okEl = document.getElementById('profileOk');
+    const saveBtn = document.getElementById('profileSaveUsernameBtn');
+    const dispEl = document.getElementById('profileCurUsernameDisplay');
+
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      errEl.classList.add('hidden');
+      okEl.classList.add('hidden');
+      const new_username = (inp.value || '').trim().toLowerCase();
+      if (new_username.length < 3 || new_username.length > 32) {
+        errEl.textContent = 'Username must be between 3 and 32 characters.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (new_username === (getCurrentUsername() || '').toLowerCase()) {
+        errEl.textContent = 'New username is the same as your current username.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Saving…';
+      try {
+        const res = await directApi('/api/auth/change-username', {
+          method: 'POST',
+          body: JSON.stringify({ new_username })
+        });
+        if (res && res.access_token && typeof setDirectToken === 'function') {
+          setDirectToken(res.access_token);
+        }
+        const savedName = (res && res.username) ? res.username : new_username;
+        window.__FS_USERNAME = savedName;
+        try { localStorage.setItem('foliosync_username_v1', savedName); } catch (err) {}
+        if (dispEl) dispEl.textContent = savedName;
+        inp.value = savedName;
+        okEl.textContent = `Username updated to "${savedName}".`;
+        okEl.classList.remove('hidden');
+        toast(`Username updated to ${savedName}`);
+      } catch (err) {
+        errEl.textContent = err.message || 'Could not update username.';
+        errEl.classList.remove('hidden');
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Save Username';
+      }
+    });
+  });
+}
+
+function openDeleteAccountModal() {
+  openModal('Delete Account Permanently', `
+    <div class="space-y-4 text-xs">
+      <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 space-y-1.5">
+        <div class="font-bold text-sm text-rose-800">Warning: This action cannot be undone</div>
+        <p class="leading-relaxed">
+          Deleting your account will <strong>permanently wipe out all of your data</strong> — including stocks, mutual funds, accounts &amp; assets, goals, income strategies, insurance policies, liabilities, tax profile, yearly/monthly splits, transaction journal, and net worth history.
+        </p>
+        <p class="font-semibold text-rose-800">Once deleted, this data cannot be recovered.</p>
+      </div>
+
+      <div id="deleteAccErr" class="hidden text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
+
+      <div>
+        <label class="block font-semibold text-slate-700 mb-1">Type <span class="font-mono text-rose-700">DELETE</span> to confirm permanent account deletion:</label>
+        <input id="deleteAccConfirmInput" type="text" autocomplete="off" placeholder="Type DELETE" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono uppercase focus:outline-none focus:ring-2 focus:ring-rose-500" />
+      </div>
+
+      <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+        <button type="button" id="delAccBackBtn" class="px-3.5 py-2 rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200 font-semibold">Back</button>
+        <button type="button" id="confirmDeleteAccBtn" disabled class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold disabled:opacity-40 disabled:cursor-not-allowed">Permanently Delete Account</button>
+      </div>
+    </div>
+  `, () => {
+    document.getElementById('delAccBackBtn').addEventListener('click', openSettingsModal);
+    const inp = document.getElementById('deleteAccConfirmInput');
+    const confirmBtn = document.getElementById('confirmDeleteAccBtn');
+    const errEl = document.getElementById('deleteAccErr');
+
+    inp.addEventListener('input', () => {
+      confirmBtn.disabled = inp.value.trim().toUpperCase() !== 'DELETE';
+    });
+
+    confirmBtn.addEventListener('click', async () => {
+      errEl.classList.add('hidden');
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = 'Deleting…';
+      try {
+        await directApi('/api/auth/account', { method: 'DELETE' });
+        try { localStorage.clear(); } catch (e) {}
+        closeModal();
+        if (typeof lockDashboard === 'function') lockDashboard();
+        toast('Account and all data permanently deleted.');
+      } catch (err) {
+        errEl.textContent = err.message || 'Could not delete account. Please try again.';
+        errEl.classList.remove('hidden');
+        confirmBtn.disabled = inp.value.trim().toUpperCase() !== 'DELETE';
+        confirmBtn.textContent = 'Permanently Delete Account';
+      }
     });
   });
 }

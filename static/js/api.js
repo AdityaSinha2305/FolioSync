@@ -21,8 +21,10 @@ function setDirectToken(token) {
 }
 
 function clearDirectToken() {
+  window.__FS_USERNAME = '';
   try {
     localStorage.removeItem(DIRECT_TOKEN_KEY);
+    localStorage.removeItem('foliosync_username_v1');
   } catch (e) {}
 }
 
@@ -60,6 +62,10 @@ async function refreshUserRole() {
   if (!getDirectToken()) return 'user';
   try {
     const me = await directApi('/api/auth/me');
+    if (me && me.username) {
+      window.__FS_USERNAME = String(me.username);
+      try { localStorage.setItem('foliosync_username_v1', String(me.username)); } catch (e) {}
+    }
     const role = (me && me.role) ? String(me.role).toLowerCase() : 'user';
     window.__FS_USER_ROLE = role;
     try { localStorage.setItem('foliosync_user_role_v1', role); } catch (e) {}
@@ -193,10 +199,15 @@ function showDirectMysqlAuth(mode = 'login') {
       errEl.classList.add('hidden');
       const username = document.getElementById('dRegUser').value.trim();
       const password = document.getElementById('dRegPass').value;
+      const useSample = false;
       try {
         const d = await directApi('/api/auth/register', { method: 'POST', body: JSON.stringify({ username, password }) });
         setDirectToken(d.access_token);
-        state = getEmptyState();
+        if (d && d.username) {
+          window.__FS_USERNAME = String(d.username);
+          try { localStorage.setItem('foliosync_username_v1', String(d.username)); } catch (e) {}
+        }
+        state = useSample ? getSampleState() : getEmptyState();
         recordMonthlyNetWorth();
         await pushStateDirectToMysql();
         renderAll();
@@ -229,6 +240,10 @@ function showDirectMysqlAuth(mode = 'login') {
       try {
         const d = await directApi('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) });
         setDirectToken(d.access_token);
+        if (d && d.username) {
+          window.__FS_USERNAME = String(d.username);
+          try { localStorage.setItem('foliosync_username_v1', String(d.username)); } catch (e) {}
+        }
         await refreshUserRole();
         const env = await directApi('/api/portfolio');
         state = unpackDbEnvelope(env) || getEmptyState();

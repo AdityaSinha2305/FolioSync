@@ -33,8 +33,8 @@ function getCurrentUserRole() {
 // =========================================================================
 const LIAB_TYPES = ['Education Loan', 'Home Loan', 'Car Loan', 'Personal Loan', 'Credit Card', 'Other'];
 const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const DEFAULT_ASSET_TYPES = ['FD', 'RD', 'PF', 'EPF', 'PPF', 'NPS', 'Bank Account', 'Emergency Fund', 'Gold / SGB', 'Bonds', 'Real Estate', 'Crypto'];
-const RETIREMENT_TYPES = ['PF', 'EPF', 'PPF', 'NPS', 'Other'];
+const DEFAULT_ASSET_TYPES = ['FD', 'PF', 'EPF', 'PPF', 'NPS', 'Bank Account', 'Emergency Fund', 'Gold / SGB', 'Bonds', 'Real Estate', 'Crypto'];
+const RETIREMENT_TYPES = ['PF', 'EPF', 'PPF', 'NPS', 'PPF/EPF'];
 
 function getSampleState() {
   return getEmptyState();
@@ -995,7 +995,7 @@ function renderOverview() {
       <div class="text-xs text-slate-500 mt-1">Assets ${fmtINR(t.totalValue)} − Debt ${fmtINR(getTotalLiabilities())}</div>
     </div>
     <div class="card p-5">
-      <div class="flex items-center justify-between text-xs font-medium text-slate-500"><span>Total Invested</span><i data-lucide="piggy-bank" class="w-4 h-4 text-slate-400"></i></div>
+      <div class="flex items-center justify-between text-xs font-medium text-slate-500"><span>Total Save & Invested</span><i data-lucide="piggy-bank" class="w-4 h-4 text-slate-400"></i></div>
       <div class="text-2xl font-bold text-slate-900 mt-2 tabular-nums">${fmtINR(t.totalInvested)}</div>
       <div class="text-xs text-slate-500 mt-1">Active SIP: <span class="font-semibold text-slate-700">${fmtINR(t.monthlySip)}/mo</span></div>
     </div>
@@ -1289,16 +1289,122 @@ function renderMutualFunds() {
   updateSipCalc();
 }
 
+let sipCalcMode = 'sip'; // 'sip' | 'lumpsum'
+
+function initEnhancedSipCalc() {
+  const monthlyInput = document.getElementById('sipCalcMonthly');
+  if (!monthlyInput) return;
+  const monthlyBlock = monthlyInput.closest('div');
+  if (!monthlyBlock || !monthlyBlock.parentElement) return;
+  const parent = monthlyBlock.parentElement;
+
+  if (!document.getElementById('sipCalcModeBar')) {
+    const modeBar = document.createElement('div');
+    modeBar.id = 'sipCalcModeBar';
+    modeBar.className = 'flex items-center gap-1 p-1 rounded-lg bg-slate-100 border border-slate-200 w-fit mb-3';
+    modeBar.innerHTML = `
+      <button type="button" data-sip-mode="sip" class="px-3 py-1 text-[11px] font-semibold rounded-md bg-white text-slate-900 shadow-sm transition-all">SIP</button>
+      <button type="button" data-sip-mode="lumpsum" class="px-3 py-1 text-[11px] font-semibold rounded-md text-slate-600 hover:text-slate-900 transition-all">Lump Sum</button>
+    `;
+    parent.insertBefore(modeBar, monthlyBlock);
+    modeBar.querySelectorAll('[data-sip-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        sipCalcMode = btn.dataset.sipMode;
+        syncSipCalcModeUI();
+        updateSipCalc();
+      });
+    });
+  }
+
+  if (!document.getElementById('sipCalcStepUpWrap')) {
+    const stepWrap = document.createElement('div');
+    stepWrap.id = 'sipCalcStepUpWrap';
+    stepWrap.className = 'space-y-1';
+    stepWrap.innerHTML = `
+      <div class="flex justify-between text-xs">
+        <span class="font-medium text-slate-600">Annual Step-Up</span>
+        <span id="sipCalcStepUpVal" class="font-bold text-violet-700 tabular-nums">0%</span>
+      </div>
+      <input id="sipCalcStepUp" type="range" min="0" max="30" step="1" value="0" class="w-full accent-violet-600" />
+    `;
+    const yearsInput = document.getElementById('sipCalcYears');
+    const yearsBlock = yearsInput ? yearsInput.closest('div') : null;
+    if (yearsBlock && yearsBlock.nextSibling) {
+      parent.insertBefore(stepWrap, yearsBlock.nextSibling);
+    } else {
+      parent.appendChild(stepWrap);
+    }
+  }
+
+  syncSipCalcModeUI();
+}
+
+function syncSipCalcModeUI() {
+  const bar = document.getElementById('sipCalcModeBar');
+  if (bar) {
+    bar.querySelectorAll('[data-sip-mode]').forEach(btn => {
+      const active = btn.dataset.sipMode === sipCalcMode;
+      btn.className = active
+        ? 'px-3 py-1 text-[11px] font-semibold rounded-md bg-white text-slate-900 shadow-sm transition-all'
+        : 'px-3 py-1 text-[11px] font-semibold rounded-md text-slate-600 hover:text-slate-900 transition-all';
+    });
+  }
+  const stepWrap = document.getElementById('sipCalcStepUpWrap');
+  if (stepWrap) {
+    stepWrap.classList.toggle('hidden', sipCalcMode !== 'sip');
+  }
+  const monthlyInput = document.getElementById('sipCalcMonthly');
+  if (monthlyInput) {
+    const block = monthlyInput.closest('div');
+    const labelSpan = block ? block.querySelector('span:first-child') : null;
+    if (labelSpan) {
+      labelSpan.textContent = sipCalcMode === 'lumpsum' ? 'Lump Sum Investment' : 'Monthly SIP';
+    }
+    if (sipCalcMode === 'lumpsum') {
+      monthlyInput.max = '10000000';
+      monthlyInput.step = '1000';
+    } else {
+      monthlyInput.max = '200000';
+      monthlyInput.step = '500';
+      if (Number(monthlyInput.value) > 200000) monthlyInput.value = '200000';
+    }
+  }
+}
+
 function updateSipCalc() {
-  const p = Number(document.getElementById('sipCalcMonthly').value) || 0;
-  const rAnnual = Number(document.getElementById('sipCalcRate').value) || 0;
-  const years = Number(document.getElementById('sipCalcYears').value) || 1;
-  const i = rAnnual / 100 / 12, n = years * 12;
-  const fv = i > 0 ? p * ((Math.pow(1 + i, n) - 1) / i) * (1 + i) : p * n;
-  const inv = p * n;
+  initEnhancedSipCalc();
+  const monthlyEl = document.getElementById('sipCalcMonthly');
+  const rateEl = document.getElementById('sipCalcRate');
+  const yearsEl = document.getElementById('sipCalcYears');
+  const stepEl = document.getElementById('sipCalcStepUp');
+  if (!monthlyEl || !rateEl || !yearsEl) return;
+
+  const p = Number(monthlyEl.value) || 0;
+  const rAnnual = Number(rateEl.value) || 0;
+  const years = Math.max(1, Number(yearsEl.value) || 1);
+  const stepUpPct = stepEl ? (Number(stepEl.value) || 0) : 0;
+
+  let inv = 0;
+  let fv = 0;
+  if (sipCalcMode === 'lumpsum') {
+    inv = p;
+    fv = p * Math.pow(1 + rAnnual / 100, years);
+  } else {
+    const i = rAnnual / 100 / 12;
+    for (let y = 0; y < years; y++) {
+      const mAmt = p * Math.pow(1 + stepUpPct / 100, y);
+      for (let m = 0; m < 12; m++) {
+        inv += mAmt;
+        fv = (fv + mAmt) * (1 + i);
+      }
+    }
+  }
+
   document.getElementById('sipCalcMonthlyVal').textContent = fmtINR(p, true);
   document.getElementById('sipCalcRateVal').textContent = `${rAnnual}%`;
   document.getElementById('sipCalcYearsVal').textContent = `${years} yr${years > 1 ? 's' : ''}`;
+  const stepValEl = document.getElementById('sipCalcStepUpVal');
+  if (stepValEl) stepValEl.textContent = `${stepUpPct}% / yr`;
   document.getElementById('sipCalcInvested').textContent = fmtINR(inv);
   document.getElementById('sipCalcGain').textContent = fmtINR(fv - inv);
   document.getElementById('sipCalcTotal').textContent = fmtINR(fv);
@@ -1311,9 +1417,9 @@ function updateSipCalc() {
 function renderOtherAssets() {
   const t = calcTotals();
   document.getElementById('assetsKpis').innerHTML = `
-  <div class="card p-4"><div class="text-[11px] font-semibold uppercase text-slate-500">Emergency & Banks</div><div class="text-xl font-bold text-sky-600 mt-1 tabular-nums">${fmtINR(t.buckets['Emergency Fund'][1] + t.buckets['Bank & Cash'][1])}</div></div>
-  <div class="card p-4"><div class="text-[11px] font-semibold uppercase text-slate-500">Fixed Deposits</div><div class="text-xl font-bold text-amber-600 mt-1 tabular-nums">${fmtINR(t.buckets['FD'][1])}</div></div>
     <div class="card p-4"><div class="text-[11px] font-semibold uppercase text-slate-500">PF / EPF / PPF / NPS</div><div class="text-xl font-bold text-teal-600 mt-1 tabular-nums">${fmtINR(t.buckets['Retirement'][1])}</div></div>
+    <div class="card p-4"><div class="text-[11px] font-semibold uppercase text-slate-500">Fixed Deposits</div><div class="text-xl font-bold text-amber-600 mt-1 tabular-nums">${fmtINR(t.buckets['FD'][1])}</div></div>
+    <div class="card p-4"><div class="text-[11px] font-semibold uppercase text-slate-500">Emergency & Banks</div><div class="text-xl font-bold text-sky-600 mt-1 tabular-nums">${fmtINR(t.buckets['Emergency Fund'][1] + t.buckets['Bank & Cash'][1])}</div></div>
     <div class="card p-4"><div class="text-[11px] font-semibold uppercase text-slate-500">Gold & Custom</div><div class="text-xl font-bold text-slate-900 mt-1 tabular-nums">${fmtINR(t.buckets['Gold / SGB'][1] + t.buckets['Other / Custom'][1])}</div></div>
   `;
 
@@ -3038,7 +3144,7 @@ function openQuickAddChooser() {
       </button>
       <button data-pick="asset" class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:border-amber-400 hover:bg-amber-50/40 text-left">
         <div class="w-9 h-9 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center"><i data-lucide="landmark" class="w-4 h-4"></i></div>
-        <div><div class="text-sm font-bold text-slate-900">Bank, FD, PF, NPS or custom</div><div class="text-xs text-slate-500">Any account type with bank, rate & maturity</div></div>
+        <div><div class="text-sm font-bold text-slate-900">PF, EPF, PPF, NPS, FD, Bank or Custom</div><div class="text-xs text-slate-500">Any account type with bank, rate & maturity</div></div>
       </button>
       <button data-pick="goal" class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/40 text-left">
         <div class="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center"><i data-lucide="target" class="w-4 h-4"></i></div>
@@ -4268,13 +4374,36 @@ document.addEventListener('click', e => {
         }
       });
     }
+    // Clear monthly overrides for this year (in memory & localStorage) so re-adding doesn't accumulate stale totals
+    if (state.monthlyOverride) {
+      let ovChanged = false;
+      Object.keys(state.monthlyOverride).forEach(ym => {
+        const matches = isValid ? ym.startsWith(`${yrNum}-`) : !/^\d{4}-(0[1-9]|1[0-2])$/.test(ym);
+        if (matches) {
+          delete state.monthlyOverride[ym];
+          ovChanged = true;
+        }
+      });
+      if (ovChanged && typeof saveLocalMonthlyOverrides === 'function') {
+        saveLocalMonthlyOverrides(state.monthlyOverride);
+      }
+    }
+    // Clear journal entries for this year so deleting & re-adding a contribution never double-counts
+    if (isValid && Array.isArray(state.journal)) {
+      const yrPrefix = `${yrNum}-`;
+      const toDelete = state.journal.filter(j => j && typeof j.date === 'string' && j.date.startsWith(yrPrefix));
+      if (toDelete.length) {
+        state.journal = state.journal.filter(j => !(j && typeof j.date === 'string' && j.date.startsWith(yrPrefix)));
+        toDelete.forEach(j => { if (j.id) crudDelete('journal', j.id); });
+      }
+    }
     state.isSample = false;
     if (isValid) {
       hideYearRow(yrNum);
       crudDelete('yearly-data', yrNum);
       expandedYears.delete(yrNum);
     }
-    renderYearly();
+    renderAll();
     toast(isValid ? `Deleted year ${yrNum} (re-add anytime with + Add Year)` : 'Removed invalid year row');
     return;
   }
@@ -4327,7 +4456,7 @@ document.addEventListener('input', e => {
   if (e.target.id === 'stockSearch') renderStocks();
   if (e.target.id === 'incomeSimMonth') { e.target.dataset.fsUserPicked = '1'; renderIncome(); }
   if (['alignNewCash', 'alignTolerance'].includes(e.target.id)) renderAlignment();
-  if (['sipCalcMonthly', 'sipCalcRate', 'sipCalcYears'].includes(e.target.id)) updateSipCalc();
+  if (['sipCalcMonthly', 'sipCalcRate', 'sipCalcYears', 'sipCalcStepUp'].includes(e.target.id)) updateSipCalc();
   const taxMap = { taxSalary: 'salary', taxFdInterest: 'fdInterest', taxSavingsInterest: 'savingsInterest', taxOtherIncome: 'otherIncome', taxDed80C: 'ded80C', taxDedNps: 'dedNps', taxDed80D: 'ded80D', taxDed80E: 'ded80E', taxDed24b: 'ded24b', taxDedHra: 'dedHra' };
   if (taxMap[e.target.id]) { state.taxProfile[taxMap[e.target.id]] = Math.max(0, Number(e.target.value) || 0); crudUpdateDebounced('tax_profile', () => crudUpsertTaxProfile()); renderTax(); }
 });
@@ -4875,7 +5004,7 @@ function openSettingsModalInner() {
               <i data-lucide="lock" class="w-4 h-4"></i>
             </div>
             <div class="min-w-0">
-              <div class="text-sm font-bold text-rose-700">Logout</div>
+              <div class="text-sm font-bold text-rose-700">Log out</div>
             </div>
           </div>
           <i data-lucide="log-out" class="w-4 h-4 text-rose-500 shrink-0"></i>
